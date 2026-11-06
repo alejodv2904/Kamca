@@ -1,0 +1,17 @@
+# dependencias y compilación
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+
+# secretos: solo se versiona el ejemplo
+.env*
+!.env.example
+
+# base de datos local (usuarios con sus claves cifradas y auditoría)
+data/*.sqlite
+data/*.sqlite-*
+
+.vercel/
+.DS_Store

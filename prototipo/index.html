@@ -1,0 +1,1112 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KAMCA Operaciones</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0e1418;--panel:#151d22;--panel2:#1a242a;--line:#25313a;--text:#e5ecef;--muted:#8a99a2;--dim:#5f6e77;
+  --ap:#e8862a;--ok:#3fb97a;--bad:#e5534b;--warn:#e3b341;--info:#7fb3d5;
+  --r:8px;--mono:"IBM Plex Mono",monospace;--cond:"IBM Plex Sans Condensed",sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--text);font:13px/1.4 "IBM Plex Sans",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+a{color:var(--text);text-decoration-color:var(--dim)}
+.app{display:grid;grid-template-rows:48px 1fr;height:100vh}
+
+/* Cuadros clicables y resaltado del destino */
+[data-go]{cursor:pointer}
+.card[data-go]:hover,.mkt [data-go]:hover b{border-color:#3b4b56;text-decoration:none}
+.card.kpi[data-go]:hover .v,.mkt [data-go]:hover b{text-decoration:underline;text-decoration-color:var(--dim);text-underline-offset:3px}
+.legend [data-go]:hover{color:var(--text)}
+[data-go]:focus-visible{outline:2px solid var(--text);outline-offset:2px}
+.flash{animation:flash 3s ease-out}
+@keyframes flash{0%,60%{box-shadow:0 0 0 2px var(--text);background-color:var(--panel2)}100%{box-shadow:0 0 0 2px transparent}}
+
+/* Proveedores: solicitudes de ingreso */
+.sol-f{padding:10px 12px;border-bottom:1px solid var(--line)}
+.sol-f select{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:5px;color:var(--text);font:12.5px "IBM Plex Sans";padding:6px 8px}
+.sol-l{max-height:620px;overflow:auto}
+.sol-i{padding:10px 12px;border-bottom:1px solid var(--line);box-shadow:inset 2px 0 0 transparent}
+.sol-i:last-child{border-bottom:0}
+.sol-i:hover{background:var(--panel2)}
+.sol-i.sel{background:var(--panel2);box-shadow:inset 2px 0 0 var(--text)}
+.sol-t{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.sol-t b{font-weight:600;font-size:12.5px}
+.sol-t span,.doc-s{display:inline-flex;gap:6px;align-items:center;font-size:11.5px;color:var(--muted);white-space:nowrap}
+.sol-d{font-size:11.5px;color:var(--muted);margin-top:2px}
+.sol-meta{padding:10px 14px 0;font-size:12px;color:var(--muted)}
+.sol-meta b{color:var(--text);font-weight:600}
+.info{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 16px;padding:12px 14px}
+.info span{display:block;font-size:11px;color:var(--muted)}
+.info b{font-weight:500;font-size:12.5px;word-break:break-word}
+.sol-prog{padding:0 14px 12px}
+.sol-pt{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:6px}
+.sol-pt b{color:var(--text)}
+.sol-prog .seg{height:8px}
+.docs{border-top:1px solid var(--line)}
+.doc{display:grid;grid-template-columns:1fr 100px auto;gap:6px 14px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line)}
+.doc-i b{display:block;font-weight:600;font-size:12.5px}
+.doc-i small{color:var(--muted);font-size:11.5px}
+.doc-a{display:flex;gap:6px;justify-content:flex-end;align-items:center}
+.btn.sm{padding:3px 9px;font-size:11.5px}
+.btn:disabled{opacity:.35;cursor:default}
+.btn:disabled:hover{background:none}
+.lnk{font-size:11.5px;text-decoration:underline;text-decoration-color:var(--dim);text-underline-offset:3px;padding:3px 4px}
+.thumbs{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.thumbs img,.thumbs span{width:54px;height:54px;border-radius:5px;border:1px solid var(--line);object-fit:cover;display:grid;place-items:center;font-size:10px;color:var(--dim);background:var(--panel2)}
+.empty{padding:24px 14px;color:var(--muted);font-size:12.5px;text-align:center}
+.sol .f-act{flex-wrap:wrap;align-items:center}
+.lk-out{padding:0 14px 14px;display:grid;gap:10px}
+.lk-url{display:flex;gap:6px}
+.lk-url input{flex:1;min-width:0;background:var(--bg);border:1px solid var(--line);border-radius:5px;color:var(--text);font:12px var(--mono);padding:7px 9px}
+.lk-act{display:flex;gap:8px;flex-wrap:wrap}
+a.btn{color:var(--text);text-decoration:none;display:inline-block}
+.lk-out small{color:var(--muted);font-size:11.5px}
+.prev{padding:14px;display:grid;gap:10px;overflow:auto}
+.prev img{max-width:100%;border-radius:6px;border:1px solid var(--line)}
+.prev .ph{min-height:200px;display:grid;place-items:center;border:1px dashed var(--line);border-radius:6px;color:var(--muted);text-align:center;padding:16px;font-size:12.5px}
+
+/* Formulario público del proveedor */
+#pub{display:none}
+.public #pub{display:block}
+.public .login,.public .app,.public .drawer,.public .scrim{display:none !important}
+.pub-top{display:flex;align-items:center;gap:12px;min-height:52px;padding:0 16px;border-bottom:1px solid var(--line);background:var(--panel)}
+.pub-top span{color:var(--muted);font-size:12px}
+.pub-top .sp{flex:1}
+.pub{max-width:860px;margin:0 auto;padding:20px 16px 48px;display:grid;gap:12px}
+.pub h1{font:700 24px var(--cond)}
+.pub>p{color:var(--muted)}
+.up{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:14px}
+.upi{border:1px dashed var(--line);border-radius:6px;padding:10px 12px;display:grid;gap:6px;align-content:start}
+.upi.ok{border-style:solid}
+.upi b{font-size:12.5px}
+.upi small{color:var(--muted);font-size:11px}
+.upi input[type=file]{font-size:12px;color:var(--muted);width:100%}
+.upi input[type=file]::file-selector-button{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:5px;padding:5px 10px;margin-right:8px;cursor:pointer;font:inherit}
+.upi .fn{font-size:11.5px;color:var(--text);word-break:break-all}
+.upi .unit input{background:var(--bg);border:1px solid var(--line);border-radius:5px;color:var(--text);padding:5px 8px;font:12px "IBM Plex Sans"}
+.err-b{border-color:var(--bad) !important}
+.pub-err{display:none;gap:4px;font-size:12.5px;padding:10px 12px;border:1px solid var(--line);border-radius:6px}
+.pub-err.on{display:grid}
+.pub-err b{display:flex;gap:8px;align-items:center}
+.done{text-align:center;padding:40px 20px;display:grid;gap:8px;justify-items:center}
+.done b{font:700 22px var(--cond)}
+.done p{color:var(--muted);max-width:460px}
+
+/* Ingreso */
+body:not(.auth) .app,body:not(.auth) .drawer,body:not(.auth) .scrim{display:none}
+.auth .login{display:none}
+.login{min-height:100vh;display:grid;place-items:center;padding:24px 16px}
+.lg-box{width:min(380px,100%)}
+.lg-brand{text-align:center;margin-bottom:22px}
+.lg-brand .brand{font-size:32px;letter-spacing:.2em}
+.lg-brand div:last-child{color:var(--muted);font:500 10.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;margin-top:6px}
+.lg-card{padding:24px}
+.lg-card h1{font:700 21px var(--cond)}
+.lg-card>p{color:var(--muted);font-size:12.5px;margin:4px 0 18px}
+.lg-form{display:grid;gap:14px}
+.lg-form .fld input{padding:9px 10px}
+.pw{position:relative}
+.pw input{padding-right:70px !important}
+.pw button{position:absolute;right:6px;top:50%;transform:translateY(-50%);font-size:11.5px;color:var(--muted);padding:4px 6px}
+.pw button:hover{color:var(--text)}
+.lg-row{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted)}
+.lg-row label{display:flex;gap:7px;align-items:center;cursor:pointer}
+.lg-row input{accent-color:var(--text)}
+.lg-err{display:none;align-items:center;gap:8px;font-size:12px;padding:8px 10px;border:1px solid var(--line);border-radius:6px}
+.lg-err.on{display:flex}
+.lg-btn{width:100%;padding:10px;font-size:13px}
+.lg-foot{text-align:center;color:var(--dim);font-size:11px;margin-top:16px}
+.ro-note{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);border:1px dashed var(--line);border-radius:6px;padding:7px 10px;margin-bottom:10px}
+.ro .btn,.ro [data-save]{display:none}
+.ro input,.ro select{pointer-events:none;opacity:.6}
+
+/* Barra superior */
+.top{display:flex;align-items:center;gap:12px;padding:0 14px;border-bottom:1px solid var(--line);background:var(--panel)}
+.burger{width:34px;height:34px;border-radius:6px;display:grid;place-items:center;border:1px solid var(--line)}
+.burger:hover{background:var(--panel2)}
+.burger span{display:block;width:16px;height:2px;background:var(--text);border-radius:1px;box-shadow:0 -5px 0 var(--text),0 5px 0 var(--text)}
+.brand{font:700 17px var(--cond);letter-spacing:.12em}
+.crumb{color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.crumb b{color:var(--text);font-weight:600}
+.top .sp{flex:1}
+.chip{border:1px solid var(--line);border-radius:6px;padding:5px 10px;font-size:12px;font-weight:600;white-space:nowrap}
+.chip:hover{background:var(--panel2)}
+/* Usuario (esquina superior derecha) */
+.um{position:relative}
+.avatar{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;color:var(--text)}
+.avatar:hover,.avatar[aria-expanded="true"]{background:var(--panel2);border-color:#3b4b56}
+.avatar svg{width:18px;height:18px}
+.um-menu{position:absolute;right:0;top:42px;width:250px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:0 12px 30px #0008;display:none;z-index:25;overflow:hidden}
+.um-menu.on{display:block}
+.um-h{display:flex;gap:10px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line)}
+.um-h .avatar{width:38px;height:38px;flex:none;cursor:default}
+.um-h b{display:block;font-size:13px}
+.um-h span{font-size:11.5px;color:var(--muted)}
+.um-i{display:flex;gap:10px;align-items:center;width:100%;padding:9px 14px;font-size:12.5px;text-align:left}
+.um-i:hover{background:var(--panel2)}
+.um-i svg{width:15px;height:15px;color:var(--muted)}
+.um-sep{border-top:1px solid var(--line)}
+
+/* Menú lateral */
+.scrim{position:fixed;inset:0;background:#0009;opacity:0;pointer-events:none;transition:.2s;z-index:20}
+.drawer{position:fixed;top:0;left:0;bottom:0;width:290px;max-width:86vw;background:var(--panel);border-right:1px solid var(--line);transform:translateX(-100%);transition:transform .22s;z-index:21;display:flex;flex-direction:column}
+.menu-open .scrim{opacity:1;pointer-events:auto}
+.menu-open .drawer{transform:none}
+.drawer header{display:flex;align-items:center;gap:10px;height:48px;padding:0 14px;border-bottom:1px solid var(--line)}
+.drawer nav{padding:8px;overflow:auto;flex:1}
+.drawer .group{font:600 10px var(--mono);color:var(--dim);letter-spacing:.08em;text-transform:uppercase;padding:10px 10px 4px}
+.mi{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;border-radius:6px;text-align:left}
+.mi:hover{background:var(--panel2)}
+.mi.on{background:var(--panel2);box-shadow:inset 2px 0 0 var(--text)}
+.mi .t{flex:1}
+.new{font:500 9px var(--mono);border:1px solid var(--muted);color:var(--text);border-radius:3px;padding:1px 4px;margin-left:4px;vertical-align:1px}
+.drawer footer{border-top:1px solid var(--line);padding:12px 14px;font-size:11.5px;color:var(--muted)}
+
+/* Piezas comunes */
+.tag{font:600 9.5px/1 var(--mono);letter-spacing:.06em;border:1px solid;border-radius:3px;padding:3px 5px;white-space:nowrap}
+.tag{color:var(--muted);border-color:var(--line)}.tag.ej,.tag.pc{border-style:dashed}
+.pend{font:12px var(--mono);color:var(--muted);background:var(--panel2);border:1px dashed var(--line);padding:1px 6px;border-radius:3px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);min-width:0}
+.card>h3{display:flex;align-items:center;gap:8px;font:600 13.5px var(--cond);letter-spacing:.02em;padding:10px 12px;border-bottom:1px solid var(--line)}
+.card>h3 .sp{flex:1}
+.card>h3 em{font:400 11px "IBM Plex Sans";color:var(--muted);font-style:normal}
+.muted{color:var(--muted)}
+.mono{font-family:var(--mono)}
+/* Estado = punto de semáforo; el texto queda neutro */
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:500;color:var(--text)}
+.pill::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--ok);flex:none}
+.pill.bad::before{background:var(--bad)}.pill.warn::before{background:var(--warn)}.pill.off::before{background:var(--dim)}
+
+main{overflow:auto;padding:12px 14px 14px}
+
+/* Inicio */
+.home{display:grid;gap:12px;max-width:1280px;margin:0 auto}
+.kpi{padding:9px 11px;display:flex;flex-direction:column;gap:3px;cursor:pointer;transition:border-color .15s}
+.kpi:hover{border-color:#3b4b56}
+.kpi .h{display:flex;justify-content:space-between;align-items:center;gap:6px;color:var(--muted);font-size:11.5px}
+.kpi .v{font:700 22px/1.1 var(--cond)}
+.kpi .v small{font:400 11px "IBM Plex Sans";color:var(--muted);margin-left:3px}
+.kpi .s{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar{height:4px;background:var(--panel2);border-radius:2px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--muted)}
+.scroll{overflow:auto;flex:1}
+/* Bienvenida */
+.welcome{display:grid;grid-template-columns:1fr auto;gap:24px;align-items:center;padding:20px 22px}
+.welcome .hi{font-size:12px;color:var(--muted)}
+.welcome h1{font:700 26px/1.15 var(--cond);margin-top:2px}
+.welcome p{color:var(--muted);font-size:13px;margin-top:6px;max-width:620px}
+.welcome p b{color:var(--text);font-weight:600}
+.status{margin-top:14px;max-width:620px}
+.seg{display:flex;gap:3px;height:12px}
+.seg i{border-radius:3px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:8px;font-size:11.5px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend b{color:var(--text);font-weight:600}
+.act{margin-top:14px;display:flex;gap:8px;flex-wrap:wrap}
+.mkt{display:grid;grid-template-columns:repeat(2,auto);gap:14px 26px;border-left:1px solid var(--line);padding-left:24px}
+.mkt div{font-size:11px;color:var(--muted);cursor:pointer}
+.mkt b{display:block;font:700 18px/1.2 var(--cond);color:var(--text)}
+.mkt small{font-size:10.5px;color:var(--dim)}
+/* Gráficas de progreso: única parte con color (semáforo) */
+.dot.g,.seg .g{background:var(--ok)}.dot.y,.seg .y{background:var(--warn)}.dot.r,.seg .r{background:var(--bad)}.dot.n,.seg .n{background:var(--dim)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;flex:none}
+.ring{transform:rotate(-90deg);display:block}
+.ring circle{fill:none;stroke-width:7}
+.ring .trk{stroke:var(--panel2)}
+.ring .val{stroke-linecap:round}
+.ring .g{stroke:var(--ok)}.ring .y{stroke:var(--warn)}.ring .r{stroke:var(--bad)}.ring .n{stroke:var(--dim)}
+.ring-w{position:relative;width:72px;height:72px}
+.ring-w b{position:absolute;inset:0;display:grid;place-items:center;font:700 16px var(--cond)}
+.sec{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:6px 2px -2px}
+.sec h2{font:600 16px var(--cond)}
+.sec em{font-style:normal;color:var(--muted);font-size:11.5px}
+.sec .sp{flex:1}
+.procs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.proc{display:grid;grid-template-columns:72px 1fr;gap:16px;padding:14px 16px;cursor:pointer;align-items:center;transition:border-color .15s}
+.proc:hover{border-color:#3b4b56}
+.proc .ttl{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.proc .ttl b{font:600 14.5px var(--cond)}
+.proc .ttl span{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--muted);white-space:nowrap}
+.proc .cap{font-size:12.5px;margin-top:3px}
+.proc .meta{font-size:11.5px;color:var(--muted);margin-top:6px;padding-top:6px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:8px}
+.proc .meta b{font:500 11.5px var(--mono);color:var(--text);display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.al-grid{display:grid;grid-template-columns:1fr 1fr}
+.al-grid .al:nth-child(odd){border-right:1px solid var(--line)}
+.al-grid .al:nth-last-child(-n+2){border-bottom:0}
+.al{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:9px 14px;border-bottom:1px solid var(--line);cursor:pointer}
+.al:last-child{border-bottom:0}
+.al:hover{background:var(--panel2)}
+.al .tt{font-weight:600;font-size:12.5px}
+.al .d{color:var(--muted);font-size:11.5px;grid-column:1/3}
+
+/* Módulos */
+.mod-h{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.mod-h h1{font:700 21px var(--cond);display:flex;align-items:center;gap:8px}
+.mod-h p{color:var(--muted);font-size:12px;flex-basis:100%}
+.mod-h .sp{flex:1}
+.mkpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin-bottom:10px;overflow-x:auto}
+.tab{padding:8px 12px;font-weight:600;font-size:12.5px;color:var(--muted);border-bottom:2px solid transparent;white-space:nowrap;display:flex;gap:6px;align-items:center}
+.tab.on{color:var(--text);border-color:var(--text)}
+.two{display:grid;grid-template-columns:1.6fr 1fr;gap:10px;align-items:start}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th{font:600 10.5px var(--mono);letter-spacing:.04em;text-transform:uppercase;color:var(--dim);text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:7px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+tr:last-child td{border-bottom:0}
+td.n,th.n{text-align:right;font-family:var(--mono)}
+tbody tr.click{cursor:pointer}
+tbody tr.click:hover,tbody tr.sel{background:var(--panel2)}
+.tw{overflow-x:auto}
+.kv{display:grid;grid-template-columns:1fr auto;gap:0;font-size:12.5px}
+.kv>*{padding:7px 12px;border-bottom:1px solid var(--line)}
+.kv>:nth-last-child(-n+2){border-bottom:0}
+.kv dt{color:var(--muted)}
+.kv dd{font-family:var(--mono);text-align:right}
+.note{padding:10px 12px;color:var(--muted);font-size:11.5px;border-top:1px solid var(--line)}
+.calc{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px}
+.calc label{font-size:11px;color:var(--muted);display:flex;flex-direction:column;gap:3px}
+.calc input{background:var(--bg);border:1px solid var(--line);border-radius:5px;color:var(--text);font:13px var(--mono);padding:6px 8px;width:100%}
+.calc .res{grid-column:1/3;display:flex;justify-content:space-between;align-items:center;background:var(--panel2);border-radius:6px;padding:10px 12px}
+.calc .res b{font:700 22px var(--cond)}
+.chk{list-style:none}
+.chk li{display:flex;gap:8px;align-items:center;padding:7px 12px;border-bottom:1px solid var(--line);font-size:12.5px}
+.chk li:last-child{border-bottom:0}
+.chk li::before{content:"✓";width:16px;height:16px;border-radius:3px;display:grid;place-items:center;font-size:10px;border:1px solid var(--line);color:var(--muted);flex:none}
+.chk li.no::before,.chk li.wa::before{content:"!";color:var(--text);border-color:var(--muted)}
+.chk li span{margin-left:auto;color:var(--muted);font-size:11px}
+.search{background:var(--bg);border:1px solid var(--line);border-radius:6px;color:var(--text);padding:6px 10px;font:12.5px "IBM Plex Sans";width:220px}
+.btn{border:1px solid var(--line);font-weight:600;font-size:12px;padding:5px 12px;border-radius:6px}.btn:hover{background:var(--panel2)}
+.stars{color:var(--text);letter-spacing:1px;font-size:11px}
+.stars i{color:var(--line);font-style:normal}
+
+/* Modal */
+/* Configuración */
+.form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:14px}
+.fld{display:flex;flex-direction:column;gap:4px;font-size:11.5px;color:var(--muted)}
+.fld.full{grid-column:1/-1}
+.fld input,.fld select{background:var(--bg);border:1px solid var(--line);border-radius:5px;color:var(--text);font:13px "IBM Plex Sans";padding:7px 9px;width:100%}
+.fld input:focus,.fld select:focus{outline:none;border-color:var(--muted)}
+.fld small{color:var(--dim);font-size:11px}
+.unit{display:flex;align-items:center;gap:6px}
+.unit span{color:var(--muted);font-size:12px;white-space:nowrap}
+.f-act{display:flex;gap:8px;justify-content:flex-end;padding:10px 14px;border-top:1px solid var(--line)}
+.btn.pri{background:var(--text);color:var(--bg);border-color:var(--text)}
+.btn.pri:hover{background:#fff}
+.tg{display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid var(--line);font-size:12.5px}
+.tg:last-child{border-bottom:0}
+.tg div{flex:1}
+.tg small{display:block;color:var(--muted);font-size:11.5px}
+.sw{position:relative;width:34px;height:20px;flex:none}
+.sw input{opacity:0;position:absolute;inset:0;margin:0;cursor:pointer;z-index:1}
+.sw i{position:absolute;inset:0;border-radius:10px;background:var(--panel2);border:1px solid var(--line);transition:.15s}
+.sw i::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:var(--muted);transition:.15s}
+.sw input:checked+i{background:var(--text);border-color:var(--text)}
+.sw input:checked+i::after{left:16px;background:var(--bg)}
+.sem-prev{display:flex;gap:16px;flex-wrap:wrap;padding:0 14px 14px;font-size:11.5px;color:var(--muted)}
+.sem-prev span{display:inline-flex;align-items:center;gap:6px}
+.perm td.c{text-align:center;color:var(--muted)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,20px);background:var(--text);color:var(--bg);font-weight:600;font-size:12.5px;padding:8px 14px;border-radius:6px;opacity:0;transition:.2s;z-index:40;pointer-events:none}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.modal{position:fixed;inset:0;display:none;place-items:center;background:#000a;z-index:30;padding:16px}
+.modal.on{display:grid}
+.modal .card{width:min(520px,100%);max-height:80vh;display:flex;flex-direction:column}
+
+@media (max-width:980px){
+  .two{grid-template-columns:1fr}
+  .mkpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .welcome{grid-template-columns:1fr}
+  .mkt{border-left:0;padding-left:0;border-top:1px solid var(--line);padding-top:14px;grid-template-columns:repeat(4,auto);justify-content:start}
+  .procs{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .sol #sol{order:-1}
+  .sol-l{max-height:320px}
+  .info{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:640px){
+  main{padding:10px 16px}
+  .top{padding:0 10px;gap:8px}
+  .crumb{display:none}
+  .form{grid-template-columns:1fr}
+  .welcome{padding:16px}
+  .welcome h1{font-size:22px}
+  .mkt{grid-template-columns:repeat(2,auto)}
+  .procs,.al-grid{grid-template-columns:1fr}
+  .al-grid .al:nth-child(odd){border-right:0}
+  .al-grid .al:nth-last-child(2){border-bottom:1px solid var(--line)}
+  .search{width:100%}
+  .doc{grid-template-columns:1fr auto}
+  .doc-a{grid-column:1/-1;justify-content:flex-start}
+  .up{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="login" id="login">
+  <div class="lg-box">
+    <div class="lg-brand"><div class="brand">KAMCA</div><div>Planta Mamonal · Cartagena</div></div>
+    <div class="card lg-card">
+      <h1>Plataforma de operaciones</h1>
+      <p>Ingrese con su cuenta.</p>
+      <form class="lg-form" id="lgForm" novalidate>
+        <label class="fld">Correo<input type="email" id="lgEmail" autocomplete="username" placeholder="nombre@empresa.com" required></label>
+        <label class="fld">Clave<span class="pw"><input type="password" id="lgPass" autocomplete="current-password" required><button type="button" id="lgShow">Mostrar</button></span></label>
+        <div class="lg-err" id="lgErr" role="alert"><i class="dot r"></i>Correo o clave incorrectos.</div>
+        <div class="lg-row"><label><input type="checkbox" id="lgRem">Recordarme en este equipo</label></div>
+        <button class="btn pri lg-btn" type="submit">Ingresar</button>
+      </form>
+    </div>
+    <div class="lg-foot">Prototipo con usuarios de demostración</div>
+  </div>
+</div>
+
+<div class="app" id="app">
+  <header class="top">
+    <button class="burger" id="burger" aria-label="Abrir menú de módulos" aria-expanded="false"><span></span></button>
+    <div class="brand">KAMCA</div>
+    <div class="crumb" id="crumb"></div>
+    <div class="sp"></div>
+    <div class="um">
+      <button class="avatar" id="userBtn" aria-haspopup="menu" aria-expanded="false" aria-label="Usuario: Luis Alejandro Diaz" title="Luis Alejandro Diaz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg></button>
+      <div class="um-menu" id="userMenu" role="menu">
+        <div class="um-h"><span class="avatar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg></span><div><b id="umName"></b><span id="umRole"></span></div></div>
+        <button class="um-i" role="menuitem" data-go="configuracion/0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>Mi perfil</button>
+        <button class="um-i" role="menuitem" data-go="configuracion/2" id="umConfig"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Configuración</button>
+        <button class="um-i" role="menuitem" id="supItem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 11l2 2 4-4"/><rect x="4" y="4" width="16" height="16" rx="2"/></svg>Supuestos a confirmar · 7</button>
+        <div class="um-sep"></div>
+        <button class="um-i" role="menuitem" id="logout"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg>Cerrar sesión</button>
+      </div>
+    </div>
+  </header>
+  <main id="view"></main>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-label="Módulos">
+  <header><button class="burger" id="close" aria-label="Cerrar menú"><span></span></button><div class="brand">KAMCA</div></header>
+  <nav id="nav"></nav>
+  <footer>Planta Mamonal, Km 12 Cra. 56 No. 02-100 · Cartagena</footer>
+</aside>
+
+<div class="toast" id="toast" role="status"></div>
+<div id="pub"></div>
+
+<div class="modal" id="linkModal">
+  <div class="card">
+    <h3>Generar link para el proveedor<span class="sp"></span><button data-close aria-label="Cerrar">✕</button></h3>
+    <div class="form">
+      <label class="fld full">Proveedor o empresa transportadora<input id="lkProv" placeholder="Opcional: se llena en el formulario"></label>
+      <label class="fld">Enviar a<input id="lkDest" placeholder="Correo o celular"></label>
+      <label class="fld">Fecha de ingreso<input type="date" id="lkFecha"></label>
+    </div>
+    <div class="lk-out" id="lkOut"></div>
+    <div class="f-act"><button class="btn pri" id="lkGen">Generar link</button></div>
+  </div>
+</div>
+
+<div class="modal" id="docModal">
+  <div class="card">
+    <h3 id="dmT">Documento<span class="sp"></span><button data-close aria-label="Cerrar">✕</button></h3>
+    <div class="prev" id="dmB"></div>
+  </div>
+</div>
+
+<div class="modal" id="supModal">
+  <div class="card">
+    <h3>Supuestos a confirmar <span class="sp"></span><button id="supClose" aria-label="Cerrar">✕</button></h3>
+    <div class="scroll"><ul class="chk" id="supList"></ul></div>
+    <div class="note">Lista de la sección §11 de la versión actual. Pasar aquí los 7 supuestos exactos al migrar.</div>
+  </div>
+</div>
+
+<script>
+/* ---------- Datos ---------- */
+const TAG = {real:'<span class="tag real">REAL</span>', ej:'<span class="tag ej">EJEMPLO</span>', pc:'<span class="tag pc">POR CONECTAR</span>'};
+
+// 12 módulos originales -> 6 entradas de menú (Inicio absorbe Tablero + Flujograma y tiempos)
+const MODULES = [
+  {id:'inicio', n:'01', t:'Inicio', sub:'Bienvenida · procesos de hoy · alertas'},
+  {id:'compras', n:'02', t:'Compras', sub:'Indicadores de compra · órdenes'},
+  {id:'proveedores', n:'03', t:'Proveedores', sub:'Registro · documentos · evaluación', isNew:true},
+  {id:'recepcion', n:'04', t:'Transporte y recepción', sub:'GPS · báscula · laboratorio'},
+  {id:'tanques', n:'05', t:'Tanques y producción', sub:'Inventario · barcaza Opita · balance'},
+  {id:'despacho', n:'06', t:'Despacho y facturación', sub:'Despacho de nafta · documentos · factura'},
+  {id:'configuracion', n:'07', t:'Configuración', sub:'Perfil · usuarios · parámetros · avisos', group:'Sistema'},
+];
+
+// Parámetros editables en Configuración (se guardan en este navegador)
+const CFG_DEF = {verde:30, amarillo:120, barcaza:1400, tol:0.5, temp:60, blmula:268, factura:8, vence:30};
+let CFG = {...CFG_DEF};
+try{ Object.assign(CFG, JSON.parse(localStorage.getItem('kamca-cfg') || '{}')); }catch(e){}
+// Semáforo de tiempos de gestión (min): verde < CFG.verde, amarillo hasta CFG.amarillo, rojo encima
+const light = m => m == null ? 'n' : m < CFG.verde ? 'g' : m <= CFG.amarillo ? 'y' : 'r';
+
+const ALERTS = [
+  {lvl:'c', tt:'Remisión 654 escrita a mano como 684', d:'Despacho del 30/09 a QUIMSAM. La remisión impresa es la 654; la plantilla dice 684.', go:'despacho/1#plantilla'},
+  {lvl:'c', tt:'5 campos vacíos en la plantilla del 30/09', d:'Densidad a 15 °C, precinto de contramuestra, hora de pesaje, operador de báscula y código SICOM.', go:'despacho/1#plantilla'},
+  {lvl:'w', tt:'Producto con dos nombres', d:'"Diluyente liviano" en guía y remisión; "Nafta" en la plantilla de control y calidad.', go:'despacho/1#plantilla'},
+  {lvl:'w', tt:'Hoja de la barcaza con fórmulas copiadas', d:'Medición y cálculo manual de la barcaza Opita; revisar celdas de cálculo.', go:'tanques/1#hoja'},
+];
+
+// Avance de cada proceso hoy. Semáforo: g al día · y en riesgo · r atrasado · n pendiente
+const PROCS = [
+  {t:'Compras', go:'compras/0#oc', done:2, total:4, cap:'2 de 4 órdenes de compra aprobadas', st:'y', meta:'Aprobación de OC', time:'4 h', min:240},
+  {t:'Transporte y recepción', go:'recepcion/1#bascula', done:2, total:3, cap:'2 de 3 mulas recibidas y pesadas', st:'g', meta:'Espera de ingreso', time:'17 min', min:17},
+  {t:'Laboratorio', go:'recepcion/2#lab', done:1, total:2, cap:'1 de 2 muestras completas', st:'r', meta:'Densidad a 15 °C', time:'sin registrar', min:null},
+  {t:'Barcaza Opita', go:'tanques/1#barcaza', done:654.9, total:1400, cap:'654,9 de 1.400 t cargadas', st:'g', meta:'Medición y cálculo', time:'3 h', min:180},
+  {t:'Balance de masa', go:'tanques/2#balance', done:0, total:1, cap:'Se cierra al final del día', st:'n', meta:'Hoy en Excel', time:'3 h', min:180},
+  {t:'Despacho y factura', go:'despacho/1#plantilla', done:1, total:8, cap:'1 de 8 verificaciones del despacho', st:'r', meta:'Factura detenida', time:'8–24 h', min:960},
+];
+const ST = {g:'Al día', y:'En riesgo', r:'Atrasado', n:'Pendiente'};
+const pct = p => Math.round(p.done / p.total * 100);
+function ring(v, cls, size=72){
+  const r = size/2 - 5, c = 2*Math.PI*r, m = size/2;
+  return `<svg class="ring" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true"><circle class="trk" cx="${m}" cy="${m}" r="${r}"/>${v>0?`<circle class="val ${cls}" cx="${m}" cy="${m}" r="${r}" stroke-dasharray="${c*v/100} ${c}"/>`:''}</svg>`;
+}
+
+const PROVS = [
+  {n:'Proveedor de crudo A', tipo:'Crudo', ciudad:'Barrancabermeja', docs:'ok', cal:4, ult:'28/09/2026', vol:'1.840 bl', otif:'96 %'},
+  {n:'Proveedor de crudo B', tipo:'Crudo', ciudad:'Neiva', docs:'venc', cal:3, ult:'21/09/2026', vol:'920 bl', otif:'88 %'},
+  {n:'Transportes C', tipo:'Transporte', ciudad:'Cartagena', docs:'ok', cal:4, ult:'30/09/2026', vol:'14 mulas', otif:'93 %'},
+  {n:'Transportes D', tipo:'Transporte', ciudad:'Barranquilla', docs:'pend', cal:3, ult:'25/09/2026', vol:'6 mulas', otif:'81 %'},
+  {n:'Laboratorio E', tipo:'Laboratorio', ciudad:'Cartagena', docs:'ok', cal:5, ult:'30/09/2026', vol:'22 ensayos', otif:'100 %'},
+  {n:'Insumos F', tipo:'Insumos', ciudad:'Cartagena', docs:'ok', cal:4, ult:'18/09/2026', vol:'3 pedidos', otif:'100 %'},
+];
+const DOCS = {ok:'<span class="pill">Al día</span>', venc:'<span class="pill bad">Vencido</span>', pend:'<span class="pill warn">Incompleto</span>'};
+const stars = k => `<span class="stars">${'★'.repeat(k)}<i>${'★'.repeat(5-k)}</i></span>`;
+
+const SUPUESTOS = ['Capacidad útil de la barcaza Opita: 1.400 t','Conciliación de despacho referida a 60 °F','Barriles por mula usados en el margen','Costo de flete por mula','Fuente y hora de corte de la TRM y el Brent','Tolerancia aceptada en la conciliación de recepción','Tablas de aforo vigentes por tanque'];
+
+/* ---------- Inicio ---------- */
+function home(){
+  const h = new Date().getHours();
+  const hi = h < 12 ? 'Buenos días' : h < 19 ? 'Buenas tardes' : 'Buenas noches';
+  const count = k => PROCS.filter(p=>p.st==k).length;
+  const avg = Math.round(PROCS.reduce((a,p)=>a+pct(p),0) / PROCS.length);
+  const urgent = PROCS.find(p=>p.go.startsWith('despacho') && p.st=='r') || PROCS.find(p=>p.st=='r');
+  const crit = ALERTS.filter(a=>a.lvl=='c').length;
+  const states = ['g','y','r','n'];
+  return `<div class="home">
+  <section class="card welcome">
+    <div>
+      <div class="hi">Miércoles 7 de octubre de 2026 · Planta Mamonal</div>
+      <h1>${hi}, ${USER.corto}</h1>
+      <p>Así van los procesos de la planta hoy: <b>${count('g')} al día</b>, <b>${count('y')} en riesgo</b>, <b>${count('r')} atrasados</b> y <b>${count('n')} pendiente</b>. Avance promedio: <b>${avg} %</b>.${urgent?` Lo más urgente: <b>${urgent.t.toLowerCase()}</b>, ${urgent.meta.toLowerCase()} por ${crit} alertas críticas.`:''}</p>
+      <div class="status">
+        <div class="seg">${states.map(k=>count(k)?`<i class="${k}" style="flex:${count(k)}" data-go="inicio#.st-${k}" title="Ver procesos: ${ST[k].toLowerCase()}"></i>`:'').join('')}</div>
+        <div class="legend">${states.map(k=>`<span data-go="inicio#.st-${k}"><i class="dot ${k}"></i>${ST[k]} <b>${count(k)}</b></span>`).join('')}</div>
+      </div>
+      <div class="act">${urgent?`<button class="btn" data-go="${urgent.go}">Resolver ${urgent.t.toLowerCase()} →</button>`:''}</div>
+    </div>
+    <div class="mkt">
+      <div data-go="compras/1#ind">Brent hoy<b>101,55</b><small>US$/bl</small></div>
+      <div data-go="compras/1#ind">TRM<b>3.216,01</b><small>COP/US$</small></div>
+      <div data-go="compras/0#margen">Margen por mula<b>US$ 2.115</b><small>ejemplo</small></div>
+      <div data-go="despacho/0#desp">Último despacho<b>11.260 gal</b><small>30/09 · QUIMSAM</small></div>
+    </div>
+  </section>
+
+  <div class="sec"><h2>Procesos de hoy</h2><em>Clic en un proceso para abrir su módulo</em><span class="sp"></span><em>Barcaza: dato real · demás: ejemplo hasta conectar</em></div>
+  <section class="procs">${PROCS.map(p=>`<div class="card proc st-${p.st}" data-go="${p.go}">
+      <div class="ring-w">${ring(pct(p), p.st)}<b>${pct(p)}%</b></div>
+      <div>
+        <div class="ttl"><b>${p.t}</b><span><i class="dot ${p.st}"></i>${ST[p.st]}</span></div>
+        <div class="cap">${p.cap}</div>
+        <div class="meta">${p.meta}<b><i class="dot ${light(p.min)}"></i>${p.time}</b></div>
+      </div>
+    </div>`).join('')}</section>
+
+  <section class="card">
+    <h3>Alertas abiertas<span class="sp"></span><em>${crit} críticas · ${ALERTS.length-crit} advertencias</em></h3>
+    <div class="al-grid">${ALERTS.map(a=>`<div class="al" data-go="${a.go}"><span class="tt">${a.tt}</span><span class="pill ${a.lvl=='c'?'bad':'warn'}">${a.lvl=='c'?'Crítica':'Advertencia'}</span><span class="d">${a.d}</span></div>`).join('')}</div>
+  </section>
+  </div>`;
+}
+
+/* ---------- Módulos ---------- */
+const kpi = (h,v,s,to) => `<div class="card kpi"${to?` data-go="${to}"`:''}><div class="h">${h}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
+
+const VIEWS = {
+  configuracion:{
+    desc:'Perfil, usuarios y permisos, parámetros de la planta y avisos. Los umbrales del semáforo de Inicio se ajustan aquí.',
+    kpis:[],
+    tabs:[['Mi perfil', ()=>cfgPerfil()],['Usuarios y permisos', ()=>cfgUsuarios()],['Parámetros', ()=>cfgParametros()],['Avisos', ()=>cfgAvisos()]]},
+  compras:{
+    desc:'Une los antiguos módulos Indicadores de compra y Compras.',
+    kpis:[kpi(`Brent`,'101,55<small>US$/bl</small>','7 oct 2026','compras/1#ind'),kpi('TRM','3.216,01<small>COP</small>','Banco de la República','compras/1#ind'),kpi(`Margen por mula ${TAG.ej}`,'US$ 2.115','7,89 US$/bl','compras/0#margen'),kpi(`OC por aprobar`,'2','Tiempo actual de aprobación: 4 h','compras/0#oc')],
+    tabs:[
+      ['Órdenes de compra', ()=>`<div class="two">
+        <div class="card" id="oc"><h3>Órdenes de compra <span class="sp"></span>${TAG.ej}</h3><div class="tw"><table>
+          <thead><tr><th>OC</th><th>Proveedor</th><th class="n">Volumen</th><th class="n">US$/bl</th><th>Estado</th></tr></thead><tbody>
+          <tr class="click" data-go="proveedores/1/0#ficha"><td class="mono">OC-0142</td><td>Proveedor de crudo A</td><td class="n">920 bl</td><td class="n">93,66</td><td><span class="pill warn">Por aprobar · 3 h 10 min</span></td></tr>
+          <tr class="click" data-go="proveedores/1/1#ficha"><td class="mono">OC-0141</td><td>Proveedor de crudo B</td><td class="n">460 bl</td><td class="n">94,10</td><td><span class="pill warn">Por aprobar · 40 min</span></td></tr>
+          <tr class="click" data-go="proveedores/1/0#ficha"><td class="mono">OC-0140</td><td>Proveedor de crudo A</td><td class="n">920 bl</td><td class="n">92,80</td><td><span class="pill">Aprobada</span></td></tr>
+          <tr class="click" data-go="proveedores/1/1#ficha"><td class="mono">OC-0139</td><td>Proveedor de crudo B</td><td class="n">460 bl</td><td class="n">93,05</td><td><span class="pill off">Cerrada</span></td></tr>
+          </tbody></table></div>
+          <div class="note">Aprobación desde el celular para no perder la oferta (hoy toma 4 h).</div></div>
+        ${calc()}
+      </div>`],
+      ['Indicadores', ()=>`<div class="two"><div class="card" id="ind"><h3>Indicadores de compra</h3><dl class="kv">
+        <dt>Brent hoy</dt><dd>101,55 US$/bl</dd><dt>TRM hoy</dt><dd>3.216,01 COP/US$</dd><dt>Descuento de compra sobre Brent ${TAG.ej}</dt><dd>−7,89 US$/bl</dd><dt>Precio de venta nafta ${TAG.ej}</dt><dd>—</dd><dt>Margen por mula ${TAG.ej}</dt><dd>US$ 2.115 · COP 6,8 M</dd></dl></div>${calc()}</div>`],
+    ]},
+  proveedores:{
+    desc:'Solicitudes de ingreso que envían los proveedores con sus documentos. Genera un link para que el proveedor haga su solicitud y adjunte los documentos.',
+    kpis:solKpis,
+    tabs:[['Solicitudes de ingreso', solTab],['Directorio', provTab]]},
+  recepcion:{
+    desc:'Une Transporte y GPS, Recepción en planta y Laboratorio: es el mismo recorrido de la mula, de la ruta al tanque.',
+    kpis:[kpi(`Mulas en ruta`,'<span class="pend">por conectar</span>','API del GPS del transportador','recepcion/0#gps'),kpi(`Espera de ingreso`,'17 min','Portería y báscula','recepcion/1#bascula'),kpi(`Conciliación`,'45 min','Por mula, hoy en notas adhesivas','recepcion/1#bascula'),kpi(`Muestras pendientes`,'1','Densidad a 15 °C sin registrar','recepcion/2#lab')],
+    tabs:[
+      ['Transporte y GPS', ()=>`<div class="card" id="gps"><h3>Mulas en ruta<span class="sp"></span>${TAG.pc}</h3><div class="tw"><table><thead><tr><th>Placa</th><th>Transportador</th><th>Origen</th><th>Producto</th><th>ETA</th><th>Estado</th></tr></thead><tbody>
+        <tr><td colspan="6" class="muted" style="padding:18px 10px;white-space:normal">Requiere la API del GPS del transportador. Al conectarla se ve aquí cada mula con su ubicación, hora estimada de llegada y desvíos de ruta.</td></tr></tbody></table></div></div>`],
+      ['Báscula y conciliación', ()=>`<div class="card" id="bascula"><h3>Recepción en planta<span class="sp"></span>${TAG.ej}</h3><div class="tw"><table><thead><tr><th>Hora</th><th>Placa</th><th>Proveedor</th><th class="n">Bruto kg</th><th class="n">Tara kg</th><th class="n">Neto kg</th><th class="n">Guía kg</th><th>Conciliación</th></tr></thead><tbody>
+        <tr class="click" data-go="recepcion/2#lab"><td class="mono">07:42</td><td class="mono">XXX-101</td><td>Proveedor de crudo A</td><td class="n">47.180</td><td class="n">14.020</td><td class="n">33.160</td><td class="n">33.240</td><td><span class="pill">−0,24 %</span></td></tr>
+        <tr class="click" data-go="proveedores/1/0#ficha"><td class="mono">08:15</td><td class="mono">XXX-102</td><td>Proveedor de crudo A</td><td class="n">46.950</td><td class="n">13.880</td><td class="n">33.070</td><td class="n">33.400</td><td><span class="pill warn">−0,99 %</span></td></tr>
+        <tr class="click" data-go="proveedores/1/1#ficha"><td class="mono">09:03</td><td class="mono">XXX-103</td><td>Proveedor de crudo B</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">33.300</td><td><span class="pill off">En báscula</span></td></tr>
+        </tbody></table></div><div class="note">El peso pasa de la báscula a esta tabla sin notas adhesivas; la conciliación se calcula sola.</div></div>`],
+      ['Laboratorio', ()=>`<div class="card" id="lab"><h3>Laboratorio<span class="sp"></span>${TAG.ej}</h3><div class="tw"><table><thead><tr><th>Muestra</th><th>Origen</th><th class="n">Densidad 15 °C</th><th class="n">API</th><th class="n">Agua y sed.</th><th>Precinto contramuestra</th><th>Estado</th></tr></thead><tbody>
+        <tr class="click" data-go="despacho/1#plantilla"><td class="mono">M-0930-01</td><td>Despacho QUIMSAM</td><td class="n"><span class="pend">vacío</span></td><td class="n">—</td><td class="n">—</td><td><span class="pend">vacío</span></td><td><span class="pill bad">Incompleta</span></td></tr>
+        <tr class="click" data-go="recepcion/1#bascula"><td class="mono">M-0929-03</td><td>XXX-101</td><td class="n">0,8712</td><td class="n">30,8</td><td class="n">0,4 %</td><td class="mono">P-11873</td><td><span class="pill">Aprobada</span></td></tr>
+        </tbody></table></div></div>`],
+    ]},
+  tanques:{
+    desc:'Une Inventario de tanques, Producción y balance y Barcaza Opita: todo es inventario y balance de masa.',
+    kpis:[kpi(`Crudo en tanques`,'<span class="pend">por conectar</span>','Tablas de aforo por tanque','tanques/0#tq'),kpi(`Barcaza Opita`,'654,9<small>t</small>','47 % de 1.400 t · real','tanques/1#barcaza'),kpi(`Balance de masa`,'3 h','Diario, hoy en Excel','tanques/2#balance'),kpi(`Medición barcaza`,'3 h','Cálculo con fórmulas copiadas','tanques/1#hoja')],
+    tabs:[
+      ['Tanques', ()=>`<div class="card" id="tq"><h3>Inventario de tanques<span class="sp"></span>${TAG.pc}</h3><div class="tw"><table><thead><tr><th>Tanque</th><th>Producto</th><th class="n">Nivel cm</th><th class="n">Volumen bl</th><th class="n">Temp °F</th><th class="n">Bl a 60 °F</th></tr></thead><tbody>
+        <tr><td colspan="6" class="muted" style="padding:18px 10px;white-space:normal">Requiere las tablas de aforo y la medición por tanque. Con ellas, el nivel medido se convierte solo en volumen corregido a 60 °F.</td></tr></tbody></table></div></div>`],
+      ['Barcaza Opita', ()=>`<div class="two"><div class="card" id="barcaza"><h3>Barcaza Opita<span class="sp"></span>${TAG.real}</h3><dl class="kv">
+        <dt>Carga actual</dt><dd>654,9 t</dd><dt>Capacidad</dt><dd>1.400 t</dd><dt>Ocupación</dt><dd>47 %</dd><dt>Disponible</dt><dd>745,1 t</dd></dl>
+        <div style="padding:0 12px 12px"><div class="bar" style="height:8px"><i style="width:47%"></i></div></div></div>
+        <div class="card" id="hoja"><h3>Revisión de la hoja</h3><ul class="chk"><li class="wa">Fórmulas copiadas entre compartimentos</li><li class="wa">Cálculo manual: 3 h por medición</li><li>Total de toneladas cuadra con la hoja</li></ul></div></div>`],
+      ['Balance de masa', ()=>`<div class="card" id="balance"><h3>Balance de masa diario<span class="sp"></span>${TAG.ej}</h3><dl class="kv">
+        <dt>Inventario inicial</dt><dd>—</dd><dt>(+) Recibido por báscula</dt><dd>66.230 kg</dd><dt>(−) Despachado</dt><dd>33.150 kg</dd><dt>(−) Pérdidas de proceso</dt><dd>—</dd><dt>Inventario final calculado</dt><dd>—</dd><dt>Diferencia contra medición</dt><dd>—</dd></dl>
+        <div class="note">Se llena solo con báscula, tanques y despachos; hoy son 3 h en Excel.</div></div>`],
+    ]},
+  despacho:{
+    desc:'Une Despacho de nafta y Documentos y factura: la factura sale del mismo registro del despacho.',
+    kpis:[kpi(`Último despacho ${TAG.real}`,'11.260<small>gal</small>','30/09 · QUIMSAM · rem. 654','despacho/0#desp'),kpi('Peso neto','33.150<small>kg</small>','Conciliación −0,24 % a 60 °F','despacho/0#desp'),kpi(`Factura`,'8–24 h','Después del despacho','despacho/1#factura'),kpi('Alertas documentales','<span>3</span>','2 críticas · 1 advertencia','despacho/1#plantilla')],
+    tabs:[
+      ['Despachos', ()=>`<div class="card" id="desp"><h3>Despachos de nafta</h3><div class="tw"><table><thead><tr><th>Fecha</th><th>Cliente</th><th>Remisión</th><th class="n">Galones</th><th class="n">Neto kg</th><th>Conciliación</th><th>Documentos</th><th>Factura</th></tr></thead><tbody>
+        <tr class="click" data-go="despacho/1#plantilla"><td class="mono">30/09/2026</td><td>QUIMSAM</td><td class="mono">654</td><td class="n">11.260</td><td class="n">33.150</td><td><span class="pill">−0,24 %</span></td><td><span class="pill bad">3 alertas</span></td><td><span class="pill warn">Pendiente</span></td></tr>
+        </tbody></table></div></div>`],
+      ['Documentos y factura', ()=>`<div class="two"><div class="card" id="plantilla"><h3>Plantilla del 30/09 · QUIMSAM</h3><ul class="chk">
+        <li class="no">Remisión escrita a mano como 684 (impresa: 654)<span>Corregir</span></li>
+        <li class="no">Densidad a 15 °C<span>Vacío</span></li><li class="no">N.º de precinto de la contramuestra<span>Vacío</span></li>
+        <li class="no">Hora de pesaje<span>Vacío</span></li><li class="no">Operador de báscula<span>Vacío</span></li><li class="no">Código SICOM<span>Vacío</span></li>
+        <li class="wa">Producto: "Diluyente liviano" vs. "Nafta"<span>Unificar</span></li>
+        <li>Guía y remisión con 33.150 kg netos</li></ul></div>
+        <div class="card" id="factura"><h3>Factura</h3><dl class="kv"><dt>Cliente</dt><dd>QUIMSAM</dd><dt>Remisión</dt><dd>654</dd><dt>Cantidad</dt><dd>11.260 gal</dd><dt>Estado</dt><dd>Bloqueada por alertas</dd></dl>
+        <div class="note">Al cerrar las alertas, la factura se genera con los datos del despacho y se elimina la espera de 8–24 h.</div></div></div>`],
+    ]},
+};
+
+function calc(){
+  return `<div class="card" id="margen"><h3>Calculadora de margen ${TAG.ej}</h3><div class="calc" id="calc">
+    <label>Brent US$/bl<input data-k="b" value="101.55"></label><label>Descuento compra US$/bl<input data-k="d" value="7.89"></label>
+    <label>Bl por mula<input data-k="m" value="268"></label><label>TRM<input data-k="t" value="3216.01"></label>
+    <div class="res"><span class="muted">Margen por mula</span><span><b id="cm">—</b> <span class="muted" id="cc"></span></span></div></div></div>`;
+}
+function runCalc(){
+  const el=document.getElementById('calc'); if(!el) return;
+  const f=()=>{const v={};el.querySelectorAll('input').forEach(i=>v[i.dataset.k]=parseFloat(i.value.replace(',','.'))||0);
+    const usd=v.d*v.m; document.getElementById('cm').textContent='US$ '+usd.toLocaleString('es-CO',{maximumFractionDigits:0});
+    document.getElementById('cc').textContent='COP '+(usd*v.t/1e6).toLocaleString('es-CO',{maximumFractionDigits:1})+' M';};
+  el.addEventListener('input',f); f();
+}
+
+function provTab(sel){
+  const i = sel==null?0:+sel, p = PROVS[i];
+  return `<div class="two">
+    <div class="card" id="dir"><h3>Directorio <span class="sp"></span><input class="search" id="pq" placeholder="Buscar proveedor o tipo"> <button class="btn">+ Nuevo</button></h3>
+    <div class="tw"><table><thead><tr><th>Proveedor</th><th>Tipo</th><th>Documentos</th><th>Evaluación</th><th class="n">Cumpl.</th><th>Última compra</th></tr></thead>
+    <tbody id="pt">${PROVS.map((x,k)=>`<tr class="click ${k==i?'sel':''}" data-go="proveedores/1/${k}#ficha" data-s="${(x.n+' '+x.tipo).toLowerCase()}"><td>${x.n}</td><td>${x.tipo}</td><td>${DOCS[x.docs]}</td><td>${stars(x.cal)}</td><td class="n">${x.otif}</td><td class="mono">${x.ult}</td></tr>`).join('')}</tbody></table></div></div>
+    <div class="card" id="ficha"><h3>${p.n} <span class="sp"></span>${DOCS[p.docs]}</h3><dl class="kv">
+      <dt>Tipo</dt><dd>${p.tipo}</dd><dt>Ciudad</dt><dd>${p.ciudad}</dd><dt>Volumen último mes</dt><dd>${p.vol}</dd><dt>Cumplimiento</dt><dd>${p.otif}</dd><dt>Evaluación</dt><dd>${p.cal} / 5</dd></dl>
+      <ul class="chk" style="border-top:1px solid var(--line)">
+        <li>RUT</li><li>Cámara de comercio (≤ 30 días)</li>
+        <li class="${p.docs=='venc'?'no':''}">Póliza / certificado vigente<span>${p.docs=='venc'?'Vencido 15/09':''}</span></li>
+        <li class="${p.docs=='pend'?'wa':''}">Formulario SAGRILAFT<span>${p.docs=='pend'?'Falta firma':''}</span></li>
+        <li>Certificación bancaria</li></ul>
+      <div class="note">Un proveedor con documentos vencidos no puede recibir órdenes de compra nuevas.</div></div>
+  </div>`;
+}
+
+/* ---------- Proveedores: solicitudes de ingreso ---------- */
+// Documentos que el proveedor adjunta en el formulario
+const REQ_DOCS = [
+  {k:'soat', t:'SOAT', vence:true},
+  {k:'tecno', t:'Revisión tecnomecánica', vence:true},
+  {k:'licencia', t:'Licencia de conducción', vence:true},
+  {k:'vehiculo', t:'Documentos del vehículo', hint:'Tarjeta de propiedad y demás documentos del vehículo'},
+  {k:'conductor', t:'Documentos del conductor', hint:'Cédula y demás documentos del conductor'},
+  {k:'manifiesto', t:'Manifiesto de carga'},
+  {k:'sellos', t:'Fotos de los sellos', multi:true, img:true, hint:'Una foto por sello, que se lea el número'},
+];
+// Estado de cada documento: [color del semáforo, texto]
+const DST = {ok:['g','Aprobado'], pend:['y','Por revisar'], rech:['r','Rechazado'], falta:['r','Falta'], venc:['r','Vencido']};
+const PILL = {g:'', y:'warn', r:'bad', n:'off'};
+// Guarda en el navegador; si el navegador no lo permite, queda en memoria mientras la página esté abierta
+const store = {
+  mem: {},
+  get(k, d){ try{ const v = JSON.parse(localStorage.getItem(k)); if(v != null) return v; }catch(e){} return k in this.mem ? this.mem[k] : d; },
+  set(k, v){ this.mem[k] = v; try{ localStorage.setItem(k, JSON.stringify(v)); return true; }catch(e){ return !(e && e.name=='QuotaExceededError'); } },
+};
+const dz = (name, kb, up, vence, n) => ({f:name, kb, up, vence, n});
+// Solicitudes de ejemplo (las que llegan por el formulario se guardan en este navegador)
+const SOL_BASE = [
+  {id:'SOL-0012', prov:'Transportes C', nit:'900.000.003-1', contacto:'Coordinación de despachos', tel:'300 000 0003', correo:'despachos@transportes-c.test', placa:'XXX-104', remolque:'R-20431', conductor:'Conductor C1', cedula:'1.000.000.104', producto:'Crudo', origen:'Barrancabermeja', ingreso:'08/10/2026 06:00', recibida:'07/10/2026 09:12',
+   docs:{soat:dz('soat_XXX104.pdf',212,'07/10 09:05','2027-03-14'), tecno:dz('tecnomecanica_XXX104.pdf',388,'07/10 09:06','2027-01-20'), licencia:dz('licencia_C1.jpg',640,'07/10 09:07','2028-05-02'), vehiculo:dz('tarjeta_propiedad_XXX104.pdf',301,'07/10 09:08'), conductor:dz('cedula_C1.pdf',190,'07/10 09:09'), manifiesto:dz('manifiesto_88231.pdf',455,'07/10 09:10'), sellos:dz('4 fotos',2350,'07/10 09:11',null,4)}},
+  {id:'SOL-0011', prov:'Proveedor de crudo A', nit:'900.000.001-7', contacto:'Logística', tel:'300 000 0001', correo:'logistica@proveedor-a.test', placa:'XXX-105', remolque:'R-18872', conductor:'Conductor A2', cedula:'1.000.000.105', producto:'Crudo', origen:'Barrancabermeja', ingreso:'07/10/2026 14:00', recibida:'07/10/2026 07:48',
+   docs:{soat:dz('SOAT XXX-105.pdf',198,'07/10 07:40','2027-06-01'), tecno:dz('RTM XXX-105.pdf',402,'07/10 07:41','2026-12-15'), licencia:dz('licencia_A2.pdf',220,'07/10 07:42','2029-02-10'), vehiculo:dz('docs_vehiculo_XXX105.pdf',1210,'07/10 07:44'), conductor:dz('docs_conductor_A2.pdf',530,'07/10 07:45'), manifiesto:dz('manifiesto_88219.pdf',470,'07/10 07:46'), sellos:dz('3 fotos',1840,'07/10 07:47',null,3)},
+   rev:{soat:'ok', tecno:'ok', licencia:'ok', vehiculo:'ok', conductor:'ok'}},
+  {id:'SOL-0010', prov:'Transportes D', nit:'900.000.004-2', contacto:'Despachos', tel:'300 000 0004', correo:'operaciones@transportes-d.test', placa:'XXX-106', remolque:'—', conductor:'Conductor D1', cedula:'1.000.000.106', producto:'Crudo', origen:'Neiva', ingreso:'08/10/2026 10:00', recibida:'06/10/2026 17:30',
+   docs:{soat:dz('soat.jpg',880,'06/10 17:20','2026-09-30'), tecno:dz('tecnomecanica.jpg',910,'06/10 17:21','2027-04-02'), licencia:dz('licencia.jpg',760,'06/10 17:22','2027-11-19'), vehiculo:dz('vehiculo.pdf',640,'06/10 17:24'), conductor:dz('conductor.pdf',300,'06/10 17:26'), sellos:dz('2 fotos',1300,'06/10 17:29',null,2)}},
+  {id:'SOL-0009', prov:'Proveedor de crudo B', nit:'900.000.002-5', contacto:'Operaciones', tel:'300 000 0002', correo:'operaciones@proveedor-b.test', placa:'XXX-102', remolque:'R-17710', conductor:'Conductor B1', cedula:'1.000.000.102', producto:'Crudo', origen:'Neiva', ingreso:'06/10/2026 08:00', recibida:'05/10/2026 16:05',
+   docs:{soat:dz('soat_XXX102.pdf',205,'05/10 15:58','2027-02-11'), tecno:dz('rtm_XXX102.pdf',350,'05/10 15:59','2027-02-11'), licencia:dz('licencia_B1.pdf',180,'05/10 16:00','2028-08-30'), vehiculo:dz('vehiculo_XXX102.pdf',900,'05/10 16:01'), conductor:dz('conductor_B1.pdf',410,'05/10 16:02'), manifiesto:dz('manifiesto_88170.pdf',440,'05/10 16:03'), sellos:dz('4 fotos',2600,'05/10 16:04',null,4)},
+   rev:{soat:'ok', tecno:'ok', licencia:'ok', vehiculo:'ok', conductor:'ok', manifiesto:'ok', sellos:'ok'}, dec:'ok'},
+  {id:'SOL-0008', prov:'Transportes C', nit:'900.000.003-1', contacto:'Coordinación de despachos', tel:'300 000 0003', correo:'despachos@transportes-c.test', placa:'XXX-107', remolque:'R-20450', conductor:'Conductor C2', cedula:'1.000.000.107', producto:'Crudo', origen:'Barrancabermeja', ingreso:'04/10/2026 06:00', recibida:'03/10/2026 18:40',
+   docs:{soat:dz('soat_XXX107.pdf',230,'03/10 18:30','2027-01-05'), tecno:dz('rtm_XXX107.pdf',300,'03/10 18:31','2027-03-01'), licencia:dz('licencia_C2.pdf',190,'03/10 18:33','2028-01-12'), vehiculo:dz('vehiculo_XXX107.pdf',780,'03/10 18:35'), conductor:dz('conductor_C2.pdf',350,'03/10 18:36'), manifiesto:dz('manifiesto_88102.pdf',420,'03/10 18:38'), sellos:dz('3 fotos',1900,'03/10 18:39',null,3)},
+   rev:{soat:'ok', tecno:'rech', licencia:'ok', vehiculo:'ok', conductor:'ok', manifiesto:'ok', sellos:'ok'}, dec:'rech'},
+];
+let REV = store.get('kamca-revision', {});           // revisiones hechas por KAMCA
+const allSol = () => [...store.get('kamca-solicitudes', []).slice().reverse(), ...SOL_BASE];
+const getRev = id => REV[id] || (REV[id] = {docs:{}});
+const decision = x => (REV[x.id] && 'dec' in REV[x.id]) ? REV[x.id].dec : x.dec;
+function docState(x, d){
+  const doc = x.docs[d.k];
+  if(!doc) return 'falta';
+  if(d.vence && doc.vence && new Date(doc.vence + 'T23:59') < new Date()) return 'venc';
+  return (REV[x.id] && REV[x.id].docs[d.k]) || (x.rev && x.rev[d.k]) || 'pend';
+}
+// Estado de la solicitud: [color, texto, clave del filtro]
+function solState(x){
+  const dec = decision(x);
+  if(dec) return dec=='ok' ? ['g','Aprobada','aprobada'] : ['r','Rechazada','rechazada'];
+  const st = REQ_DOCS.map(d=>docState(x,d));
+  if(st.some(v=>v=='falta'||v=='venc'||v=='rech')) return ['r','Incompleta','incompleta'];
+  if(st.every(v=>v=='ok')) return ['g','Lista para aprobar','lista'];
+  if(st.some(v=>v=='ok')) return ['y','En revisión','revision'];
+  return ['n','Nueva','nueva'];
+}
+const FILTROS = [['todas','Todas'],['nueva','Nuevas'],['revision','En revisión'],['lista','Listas para aprobar'],['incompleta','Incompletas'],['aprobada','Aprobadas'],['rechazada','Rechazadas']];
+const kbs = n => n >= 1024 ? (n/1024).toLocaleString('es-CO',{maximumFractionDigits:1}) + ' MB' : Math.max(1, Math.round(n)) + ' KB';
+const fecha = iso => iso ? iso.slice(0,10).split('-').reverse().join('/') : '';
+const pad = n => String(n).padStart(2,'0');
+const ahora = (corto) => { const d = new Date(); return `${pad(d.getDate())}/${pad(d.getMonth()+1)}${corto?'':'/'+d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const esc = v => String(v ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+let solFiltro = 'todas', lastSol = null;
+function solKpis(){
+  const st = allSol().map(x=>solState(x)[2]), c = k => st.filter(v=>v==k).length;
+  return [
+    kpi('Solicitudes nuevas', String(c('nueva')), 'Sin revisar', 'proveedores/0/f:nueva#sol'),
+    kpi('Listas para aprobar', String(c('lista')), `${c('revision')} más en revisión`, 'proveedores/0/f:lista#sol'),
+    kpi('Incompletas', String(c('incompleta')), 'Faltan documentos o están vencidos', 'proveedores/0/f:incompleta#sol'),
+    kpi('Aprobadas', String(c('aprobada')), `${c('rechazada')} rechazadas`, 'proveedores/0/f:aprobada#sol'),
+  ];
+}
+function solTab(sel){
+  if(sel && sel.startsWith('f:')){ solFiltro = sel.slice(2); sel = null; }
+  const list = allSol();
+  const shown = list.filter(x => solFiltro=='todas' || solState(x)[2]==solFiltro);
+  const x = list.find(v=>v.id==sel) || shown[0] || list[0];
+  return `<div class="two sol">
+    <div class="card" id="det" data-id="${x ? x.id : ''}">${x ? solDetail(x) : '<div class="empty">Aún no hay solicitudes.</div>'}</div>
+    <div class="card" id="sol">
+      <h3>Solicitudes de ingreso <em>${list.length}</em><span class="sp"></span><button class="btn pri" data-link>+ Generar link</button></h3>
+      <div class="sol-f"><select id="solF" aria-label="Filtrar solicitudes">${FILTROS.map(f=>`<option value="${f[0]}" ${f[0]==solFiltro?'selected':''}>${f[1]}</option>`).join('')}</select></div>
+      <div class="sol-l">${shown.map(v=>{ const [c,l] = solState(v), n = REQ_DOCS.filter(d=>v.docs[d.k]).length;
+        return `<div class="sol-i ${x && v.id==x.id?'sel':''}" data-go="proveedores/0/${v.id}"><div class="sol-t"><b>${esc(v.prov)}</b><span><i class="dot ${c}"></i>${l}</span></div><div class="sol-d">${v.id} · ${esc(v.placa)} · ${esc(v.conductor)}</div><div class="sol-d">Recibida ${v.recibida} · ${n} de ${REQ_DOCS.length} documentos</div></div>`; }).join('') || '<div class="empty">No hay solicitudes con ese estado.</div>'}</div>
+    </div>
+  </div>`;
+}
+function solDetail(x){
+  const [c,l] = solState(x), st = REQ_DOCS.map(d=>docState(x,d)), ok = st.filter(v=>v=='ok').length, dec = decision(x);
+  const info = [['Placa',x.placa],['Remolque',x.remolque],['Conductor',x.conductor],['Cédula',x.cedula],['Producto',x.producto],['Origen',x.origen],['Contacto',`${x.contacto} · ${x.tel}`],['Correo',x.correo]];
+  return `<h3>${esc(x.prov)} <em>NIT ${esc(x.nit)}</em><span class="sp"></span><span class="pill ${PILL[c]}">${l}</span></h3>
+    <div class="sol-meta">${x.id}${x.ref?` · corrige ${x.ref}`:''} · recibida ${x.recibida} · ingreso programado <b>${esc(x.ingreso)}</b></div>
+    <div class="info">${info.map(i=>`<div><span>${i[0]}</span><b>${esc(i[1]) || '—'}</b></div>`).join('')}</div>
+    <div class="sol-prog"><div class="sol-pt"><span>Documentos aprobados</span><b>${ok} de ${REQ_DOCS.length}</b></div><div class="seg">${st.map(v=>`<i class="${DST[v][0]}" style="flex:1"></i>`).join('')}</div></div>
+    <div class="docs">${REQ_DOCS.map((d,i)=>docRow(x,d,st[i],dec)).join('')}</div>
+    <div class="f-act">${dec
+      ? `<span class="muted" style="margin-right:auto">Ingreso ${dec=='ok'?'aprobado':'rechazado'}.</span><button class="btn" data-sol="reabrir">Reabrir</button>`
+      : `<button class="btn" data-link="${x.id}">Pedir corrección</button><button class="btn" data-sol="rech">Rechazar ingreso</button><button class="btn pri" data-sol="ok" ${ok<REQ_DOCS.length?'disabled title="Primero aprueba los 7 documentos"':''}>Aprobar ingreso</button>`}</div>`;
+}
+function docRow(x, d, st, dec){
+  const doc = x.docs[d.k], [c,l] = DST[st];
+  const meta = doc ? `${esc(doc.f)} · ${kbs(doc.kb)} · subido ${doc.up}${d.vence && doc.vence ? ` · vence ${fecha(doc.vence)}` : ''}` : 'No adjuntado';
+  const fotos = d.k=='sellos' && doc ? `<div class="thumbs">${(doc.th && doc.th.length ? doc.th : Array(doc.n||0).fill(null)).map((t,i)=>t?`<img src="${t}" alt="Sello ${i+1}">`:`<span>Sello ${i+1}</span>`).join('')}</div>` : '';
+  const revisar = doc && !dec && st!='venc' ? `<button class="btn sm" data-doc="${d.k}:ok" ${st=='ok'?'disabled':''}>Aprobar</button><button class="btn sm" data-doc="${d.k}:rech" ${st=='rech'?'disabled':''}>Rechazar</button>` : '';
+  return `<div class="doc"><div class="doc-i"><b>${d.t}</b><small>${meta}</small>${fotos}</div><span class="doc-s"><i class="dot ${c}"></i>${l}</span><div class="doc-a">${doc?`<button class="lnk" data-ver="${d.k}">Ver</button>`:''}${revisar}</div></div>`;
+}
+function bindSol(){
+  const det = $('#det'); if(!det || !$('#solF')) return;
+  const id = det.dataset.id;
+  const sel = route.split('/')[2];
+  if(sel && sel!=lastSol && !sel.startsWith('f:') && innerWidth < 980) det.scrollIntoView({block:'start'});
+  lastSol = sel;
+  $('#solF').onchange = e=>{ solFiltro = e.target.value; go('proveedores/0'); };
+  document.querySelectorAll('#view [data-link]').forEach(b=>b.onclick = ()=>linkModal(b.dataset.link));
+  document.querySelectorAll('#det [data-ver]').forEach(b=>b.onclick = ()=>verDoc(id, b.dataset.ver));
+  document.querySelectorAll('#det [data-doc]').forEach(b=>b.onclick = ()=>{
+    const [k, v] = b.dataset.doc.split(':');
+    getRev(id).docs[k] = v; store.set('kamca-revision', REV);
+    render(); toast(v=='ok' ? 'Documento aprobado' : 'Documento rechazado');
+  });
+  document.querySelectorAll('#det [data-sol]').forEach(b=>b.onclick = ()=>{
+    const a = b.dataset.sol;
+    getRev(id).dec = a=='reabrir' ? '' : a; store.set('kamca-revision', REV);
+    render(); toast(a=='ok' ? 'Ingreso aprobado' : a=='rech' ? 'Ingreso rechazado' : 'Solicitud reabierta');
+  });
+}
+function verDoc(id, k){
+  const x = allSol().find(v=>v.id==id), d = REQ_DOCS.find(v=>v.k==k), doc = x && x.docs[k];
+  if(!doc) return;
+  $('#dmT').firstChild.textContent = `${d.t} · ${x.prov}`;
+  const imgs = (doc.th || []).filter(Boolean);
+  $('#dmB').innerHTML = `<div class="muted">${esc(doc.f)} · ${kbs(doc.kb)} · subido ${doc.up}${doc.vence?` · vence ${fecha(doc.vence)}`:''}</div>
+    ${imgs.length ? imgs.map(t=>`<img src="${t}" alt="${d.t}">`).join('') : '<div class="ph">Vista previa no disponible en el prototipo.<br>En la app real aquí se abre el archivo que subió el proveedor.</div>'}`;
+  $('#docModal').classList.add('on');
+}
+
+/* Link para que el proveedor haga su solicitud */
+function linkModal(ref){
+  const x = ref ? allSol().find(v=>v.id==ref) : null;
+  $('#lkProv').value = x ? x.prov : '';
+  $('#lkDest').value = x ? x.correo : '';
+  $('#lkFecha').value = '';
+  $('#lkOut').innerHTML = x ? `<small>Corrección de ${x.id}: el proveedor vuelve a enviar la solicitud con los documentos corregidos.</small>` : '';
+  $('#linkModal').dataset.ref = ref || '';
+  $('#lkGen').style.display = '';
+  $('#linkModal').classList.add('on');
+  $('#lkProv').focus();
+}
+function genLink(){
+  const token = Math.random().toString(36).slice(2,10);
+  const L = {prov:$('#lkProv').value.trim(), dest:$('#lkDest').value.trim(), fecha:$('#lkFecha').value, ref:$('#linkModal').dataset.ref, creado:ahora()};
+  const links = store.get('kamca-links', {}); links[token] = L; store.set('kamca-links', links);
+  // En la app publicada sería https://<dominio>/solicitud/<código>; en el prototipo abre este mismo archivo
+  const base = location.protocol=='data:' ? 'index.html' : location.href.split('#')[0];
+  const url = `${base}#solicitud/${token}`;
+  const msg = `Hola${L.prov?' '+L.prov:''}. Para programar su ingreso a KAMCA, Planta Mamonal, diligencie la solicitud y adjunte los documentos aquí: ${url}`;
+  const tel = L.dest.replace(/\D/g,'');
+  $('#lkOut').innerHTML = `<div class="lk-url"><input readonly value="${esc(url)}" id="lkUrl"><button class="btn" id="lkCopy">Copiar</button></div>
+    <div class="lk-act">
+      ${L.dest.includes('@') ? `<a class="btn" href="mailto:${esc(L.dest)}?subject=${encodeURIComponent('Solicitud de ingreso KAMCA')}&body=${encodeURIComponent(msg)}">Enviar por correo</a>` : ''}
+      ${tel.length>=10 ? `<a class="btn" target="_blank" rel="noopener" href="https://wa.me/${tel.length==10?'57'+tel:tel}?text=${encodeURIComponent(msg)}">Enviar por WhatsApp</a>` : ''}
+      <button class="btn" id="lkVer">Ver formulario</button>
+    </div>
+    <small>Código ${token}. El proveedor llena sus datos y adjunta los 7 documentos; la solicitud llega a esta lista.</small>`;
+  $('#lkGen').style.display = 'none';
+  $('#lkCopy').onclick = ()=>{
+    const i = $('#lkUrl'); i.select();
+    (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).catch(()=>document.execCommand('copy')).finally(()=>toast('Link copiado'));
+  };
+  $('#lkVer').onclick = ()=>{ $('#linkModal').classList.remove('on'); showForm(token); };
+}
+
+/* Formulario que abre el proveedor con el link */
+function showForm(token){
+  const L = store.get('kamca-links', {})[token] || {};
+  document.body.classList.add('public');
+  const ing = L.fecha ? L.fecha + 'T06:00' : '';
+  const f = (id, lbl, attrs='') => `<label class="fld">${lbl} *<input id="pf-${id}" ${attrs} required></label>`;
+  $('#pub').innerHTML = `<header class="pub-top"><span class="brand">KAMCA</span><span>Planta Mamonal · Cartagena</span><span class="sp"></span>${USER?'<button class="btn" id="pfBack">← Volver a KAMCA</button>':''}</header>
+  <form class="pub" id="pf" novalidate>
+    <div><h1>Solicitud de ingreso de vehículo</h1></div>
+    <p>Llene los datos y adjunte los documentos. KAMCA los revisa y le confirma el ingreso. Los campos con * son obligatorios.${L.ref?` Esta solicitud corrige la ${esc(L.ref)}.`:''}</p>
+    <div class="pub-err" id="pfErr" role="alert"></div>
+    <section class="card"><h3>Empresa</h3><div class="form">
+      ${f('prov','Empresa transportadora',`value="${esc(L.prov||'')}"`)}${f('nit','NIT')}${f('contacto','Persona de contacto')}${f('tel','Teléfono','type="tel"')}
+      <label class="fld full">Correo *<input id="pf-correo" type="email" required value="${esc(L.dest && L.dest.includes('@') ? L.dest : '')}"></label>
+    </div></section>
+    <section class="card"><h3>Vehículo y conductor</h3><div class="form">
+      ${f('placa','Placa del vehículo')}<label class="fld">Placa del remolque<input id="pf-remolque"></label>
+      ${f('conductor','Nombre del conductor')}${f('cedula','Cédula del conductor')}
+      ${f('producto','Producto que transporta')}${f('origen','Origen')}
+      <label class="fld full">Fecha y hora estimada de ingreso *<input id="pf-ingreso" type="datetime-local" required value="${ing}"></label>
+    </div></section>
+    <section class="card"><h3>Documentos <em>PDF o foto · todos obligatorios</em></h3><div class="up">
+      ${REQ_DOCS.map(d=>`<div class="upi" id="up-${d.k}"><b>${d.t} *</b>${d.hint?`<small>${d.hint}</small>`:''}
+        <input type="file" id="pd-${d.k}" ${d.img?'accept="image/*" multiple':'accept=".pdf,image/*"'}>
+        ${d.vence?`<label class="unit"><span>Vence</span><input type="date" id="pv-${d.k}"></label>`:''}
+        <span class="fn" id="fn-${d.k}"></span></div>`).join('')}
+    </div></section>
+    <div class="f-act" style="border:0;padding:0"><button class="btn pri" type="submit" id="pfSend">Enviar solicitud</button></div>
+  </form>`;
+  window.scrollTo(0,0);
+  if(USER) $('#pfBack').onclick = closeForm;
+  REQ_DOCS.forEach(d=>$('#pd-'+d.k).onchange = e=>{
+    const fs = [...e.target.files];
+    $('#fn-'+d.k).textContent = fs.map(x=>x.name).join(', ');
+    $('#up-'+d.k).classList.toggle('ok', fs.length>0);
+    $('#up-'+d.k).classList.remove('err-b');
+  });
+  $('#pf').onsubmit = e=>{ e.preventDefault(); sendForm(L); };
+}
+function closeForm(){
+  document.body.classList.remove('public'); $('#pub').innerHTML = '';
+  try{ history.replaceState(null,'','#'+route); }catch(e){}
+  if(USER) render();
+}
+// Miniatura liviana para guardar fotos en el navegador
+const thumb = file => new Promise(res=>{
+  if(!file.type.startsWith('image/')) return res(null);
+  const img = new Image(), u = URL.createObjectURL(file);
+  img.onload = ()=>{ const k = Math.min(1, 360/Math.max(img.width, img.height)), c = document.createElement('canvas');
+    c.width = Math.round(img.width*k); c.height = Math.round(img.height*k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    URL.revokeObjectURL(u); res(c.toDataURL('image/jpeg', .7)); };
+  img.onerror = ()=>{ URL.revokeObjectURL(u); res(null); };
+  img.src = u;
+});
+async function sendForm(L){
+  const errs = [], val = id => { const el = $('#pf-'+id); return el ? el.value.trim() : ''; };
+  document.querySelectorAll('#pf .err-b').forEach(el=>el.classList.remove('err-b'));
+  ['prov','nit','contacto','tel','correo','placa','conductor','cedula','producto','origen','ingreso'].forEach(id=>{
+    if(!val(id)){ $('#pf-'+id).classList.add('err-b'); errs.push(id); }
+  });
+  REQ_DOCS.forEach(d=>{
+    const fs = $('#pd-'+d.k).files, v = d.vence ? $('#pv-'+d.k).value : 'x';
+    if(!fs.length || !v){ $('#up-'+d.k).classList.add('err-b'); errs.push(d.t + (fs.length ? ': falta la fecha de vencimiento' : '')); }
+  });
+  const box = $('#pfErr');
+  if(errs.length){
+    const docs = errs.filter(e=>!/^[a-z]+$/.test(e)), campos = errs.length - docs.length;
+    box.innerHTML = `<b><i class="dot r"></i>Falta información para enviar la solicitud</b>${campos?`<span class="muted">${campos} dato(s) obligatorio(s) sin llenar.</span>`:''}${docs.map(d=>`<span class="muted">· ${d}</span>`).join('')}`;
+    box.classList.add('on'); box.scrollIntoView({block:'center'}); return;
+  }
+  box.classList.remove('on');
+  $('#pfSend').disabled = true; $('#pfSend').textContent = 'Enviando…';
+  const docs = {};
+  for(const d of REQ_DOCS){
+    const fs = [...$('#pd-'+d.k).files];
+    docs[d.k] = { f: fs.length > 1 ? `${fs.length} fotos` : fs[0].name, kb: fs.reduce((a,x)=>a+x.size,0)/1024, up: ahora(true),
+                  vence: d.vence ? $('#pv-'+d.k).value : null, n: fs.length, th: (await Promise.all(fs.slice(0,8).map(thumb))).filter(Boolean) };
+  }
+  const nums = allSol().map(x=>+x.id.split('-')[1]);
+  const ing = val('ingreso');
+  const sol = { id: 'SOL-' + String(Math.max(0,...nums)+1).padStart(4,'0'), prov: val('prov'), nit: val('nit'), contacto: val('contacto'), tel: val('tel'), correo: val('correo'),
+    placa: val('placa').toUpperCase(), remolque: val('remolque') || '—', conductor: val('conductor'), cedula: val('cedula'), producto: val('producto'), origen: val('origen'),
+    ingreso: `${fecha(ing)} ${ing.slice(11,16)}`, recibida: ahora(), ref: L.ref || '', docs };
+  const list = store.get('kamca-solicitudes', []); list.push(sol);
+  if(!store.set('kamca-solicitudes', list)){            // sin espacio: se guarda sin miniaturas
+    Object.values(sol.docs).forEach(d=>d.th = []); store.set('kamca-solicitudes', list);
+  }
+  $('#pub').querySelector('.pub').outerHTML = `<div class="pub"><div class="card done"><i class="dot g" style="width:12px;height:12px"></i><b>Solicitud enviada · ${sol.id}</b>
+    <p>KAMCA revisará los documentos y le avisará al correo ${esc(sol.correo)} si el ingreso queda aprobado o si hay que corregir algo.</p>
+    ${USER?`<button class="btn pri" id="pfSee">Ver la solicitud en KAMCA</button>`:''}</div></div>`;
+  window.scrollTo(0,0);
+  if(USER) $('#pfSee').onclick = ()=>{ closeForm(); solFiltro = 'todas'; go('proveedores/0/' + sol.id); };
+}
+
+const fld = (lbl, html, cls='', hint='') => `<label class="fld ${cls}">${lbl}${html}${hint?`<small>${hint}</small>`:''}</label>`;
+const inp = (k, unit, step='1') => `<span class="unit"><input type="number" step="${step}" data-cfg="${k}" value="${CFG[k]}"><span>${unit}</span></span>`;
+const sw = (on=true) => `<span class="sw"><input type="checkbox" ${on?'checked':''}><i></i></span>`;
+const USERS = [
+  ['Luis Alejandro Diaz','Administrador','Todos','g','Hoy 07:10'],
+  ['Coordinador de compras','Compras','Compras · Proveedores','g','Hoy 06:52'],
+  ['Operador de báscula','Recepción','Transporte y recepción','g','Hoy 07:40'],
+  ['Analista de laboratorio','Laboratorio','Transporte y recepción (laboratorio)','y','Ayer 17:05'],
+  ['Auxiliar de facturación','Facturación','Despacho y facturación','g','Hoy 08:02'],
+  ['Portería','Portería','Ingreso de vehículos','n','Invitación enviada'],
+];
+const ROLES = ['Administrador','Compras','Recepción','Laboratorio','Facturación'];
+const PERM = {inicio:'VVVVV', compras:'EE...', proveedores:'EE..V', recepcion:'E.EEV', tanques:'E.V..', despacho:'E..VE', configuracion:'E....'};
+const PL = {E:'Edita', V:'Ve', '.':'—'};
+
+function cfgPerfil(){
+  return `<div class="two"><div class="card"><h3>Mi perfil</h3><div class="form">
+    ${fld('Nombre', `<input value="${USER.nombre}">`)}
+    ${fld('Cargo', `<input value="${ROLES[USER.rol]}">`)}
+    ${fld('Correo', `<input type="email" value="${USER.email}">`)}
+    ${fld('Teléfono', '<input type="tel" placeholder="+57">')}
+    ${fld('Planta', '<select><option>Planta Mamonal · Cartagena</option></select>')}
+    ${fld('Pantalla al ingresar', '<select><option>Inicio</option><option>Compras</option><option>Despacho y facturación</option></select>')}
+  </div><div class="f-act"><button class="btn">Cambiar clave</button><button class="btn pri" data-save>Guardar</button></div></div>
+  <div class="card"><h3>Sesión</h3><dl class="kv"><dt>Rol</dt><dd>${ROLES[USER.rol]}</dd><dt>Ingreso</dt><dd>${USER.desde}</dd><dt>Acceso</dt><dd>${MODULES.filter(m=>can(m.id)!='.').length} de ${MODULES.length} módulos</dd></dl></div></div>`;
+}
+function cfgUsuarios(){
+  return `<div class="card"><h3>Usuarios <span class="sp"></span><button class="btn">+ Invitar usuario</button></h3><div class="tw"><table>
+    <thead><tr><th>Usuario</th><th>Rol</th><th>Acceso</th><th>Estado</th><th>Último ingreso</th></tr></thead><tbody>
+    ${USERS.map(u=>`<tr><td>${u[0]}</td><td>${u[1]}</td><td class="muted">${u[2]}</td><td><span class="pill ${u[3]=='g'?'':u[3]=='y'?'warn':'off'}">${u[3]=='g'?'Activo':u[3]=='y'?'Sin ingresar 1 día':'Pendiente'}</span></td><td class="mono">${u[4]}</td></tr>`).join('')}
+  </tbody></table></div></div>
+  <div class="card" style="margin-top:10px"><h3>Permisos por rol <span class="sp"></span><em>Edita · Ve · — sin acceso</em></h3><div class="tw"><table class="perm">
+    <thead><tr><th>Módulo</th>${ROLES.map(r=>`<th class="n" style="text-align:center">${r}</th>`).join('')}</tr></thead><tbody>
+    ${MODULES.map(m=>`<tr><td>${m.t}</td>${[...PERM[m.id]].map(c=>`<td class="c">${PL[c]}</td>`).join('')}</tr>`).join('')}
+  </tbody></table></div></div>`;
+}
+function cfgParametros(){
+  return `<div class="two"><div class="card"><h3>Semáforo de tiempos de gestión</h3><div class="form">
+    ${fld('Verde si tarda menos de', inp('verde','min'))}
+    ${fld('Amarillo hasta', inp('amarillo','min'), '', 'Por encima de este tiempo, rojo')}
+  </div><div class="sem-prev" id="semPrev"></div>
+  <h3 style="border-top:1px solid var(--line)">Operación de planta</h3><div class="form">
+    ${fld('Capacidad útil barcaza Opita', inp('barcaza','t'), '', 'Supuesto por confirmar (§11)')}
+    ${fld('Tolerancia de conciliación', inp('tol','%','0.1'))}
+    ${fld('Temperatura de referencia', inp('temp','°F'))}
+    ${fld('Barriles por mula', inp('blmula','bl'), '', 'Se usa en el margen por mula')}
+    ${fld('Avisar factura pendiente después de', inp('factura','h'))}
+    ${fld('Avisar documentos de proveedor', inp('vence','días antes'))}
+  </div><div class="f-act"><button class="btn" data-reset>Restablecer</button><button class="btn pri" data-save>Guardar</button></div></div>
+  <div class="card"><h3>Integraciones</h3><dl class="kv">
+    <dt>Precios Brent y TRM</dt><dd><span class="pill">Activa</span></dd>
+    <dt>Báscula</dt><dd><span class="pill off">Por conectar</span></dd>
+    <dt>GPS del transportador</dt><dd><span class="pill off">Por conectar</span></dd>
+    <dt>Tablas de aforo de tanques</dt><dd><span class="pill off">Por cargar</span></dd>
+    <dt>SICOM</dt><dd><span class="pill off">Por conectar</span></dd>
+  </dl></div></div>`;
+}
+function cfgAvisos(){
+  const A = [['Alertas críticas','En la app y por correo',1],['Factura pendiente','Cuando pasa el tiempo definido en Parámetros',1],['Orden de compra por aprobar','Aviso inmediato al aprobador',1],['Documentos de proveedor por vencer','Con la anticipación definida en Parámetros',1],['Resumen diario','Correo a las 6:00 con el estado de los procesos',0],['Mulas fuera de ruta','Requiere GPS conectado',0]];
+  return `<div class="card" style="max-width:720px"><h3>Avisos</h3>${A.map(a=>`<div class="tg"><div>${a[0]}<small>${a[1]}</small></div>${sw(a[2])}</div>`).join('')}
+    <div class="f-act"><button class="btn pri" data-save>Guardar</button></div></div>`;
+}
+function bindConfig(){
+  const prev = $('#semPrev');
+  const paint = () => { if(prev) prev.innerHTML = `<span><i class="dot g"></i>Menos de ${CFG.verde} min</span><span><i class="dot y"></i>${CFG.verde} a ${CFG.amarillo} min</span><span><i class="dot r"></i>Más de ${CFG.amarillo} min</span>`; };
+  document.querySelectorAll('[data-cfg]').forEach(i => i.addEventListener('input', () => {
+    const v = parseFloat(i.value); if(!isNaN(v)) CFG[i.dataset.cfg] = v; paint();
+  }));
+  document.querySelectorAll('[data-save]').forEach(b => b.onclick = () => {
+    try{ localStorage.setItem('kamca-cfg', JSON.stringify(CFG)); }catch(e){}
+    toast('Cambios guardados');
+  });
+  document.querySelectorAll('[data-reset]').forEach(b => b.onclick = () => {
+    CFG = {...CFG_DEF}; try{ localStorage.removeItem('kamca-cfg'); }catch(e){}
+    render(); toast('Parámetros restablecidos');
+  });
+  paint();
+}
+
+function moduleView(id, tab, sel){
+  const m = MODULES.find(x=>x.id==id), v = VIEWS[id], t = +(tab||0);
+  const perfil = id=='configuracion' && can(id)=='.';   // sin Configuración: solo su perfil
+  const tabs = perfil ? v.tabs.slice(0,1) : v.tabs;
+  if(perfil) return `<div class="mod-h"><h1>Mi perfil</h1><span class="sp"></span><a href="#inicio">← Inicio</a><p>Tus datos y preferencias.</p></div>${tabs[0][1]()}`;
+  return `${can(id)=='V'?'<div class="ro-note"><i class="dot n"></i>Tu rol tiene acceso de solo lectura a este módulo.</div>':''}<div class="mod-h"><h1>${m.t}${m.isNew?'<span class="new">NUEVO</span>':''}</h1><span class="sp"></span><a href="#inicio">← Inicio</a><p>${v.desc}</p></div>
+    ${(kp => kp.length?`<section class="mkpis">${kp.join('')}</section>`:'')(typeof v.kpis=='function' ? v.kpis() : v.kpis)}
+    <nav class="tabs">${v.tabs.map((x,k)=>`<button class="tab ${k==t?'on':''}" data-go="${id}/${k}">${x[0]}</button>`).join('')}</nav>
+    ${v.tabs[t][1](sel)}`;
+}
+
+/* ---------- Navegación ---------- */
+const $ = s => document.querySelector(s);
+
+// Usuarios de demostración: solo para el prototipo. En la app real el servidor valida el ingreso.
+// Las claves están en USUARIOS-DEMO.md. rol = posición en ROLES (Configuración › Usuarios y permisos).
+const DEMO_USERS = [
+  {email:'admin@kamca.test', clave:'Kamca2026', nombre:'Luis Alejandro Diaz', corto:'Luis Alejandro', rol:0},
+  {email:'compras@kamca.test', clave:'Kamca2026', nombre:'Coordinador de compras', corto:'equipo de compras', rol:1},
+  {email:'bascula@kamca.test', clave:'Kamca2026', nombre:'Operador de báscula', corto:'equipo de recepción', rol:2},
+  {email:'laboratorio@kamca.test', clave:'Kamca2026', nombre:'Analista de laboratorio', corto:'equipo de laboratorio', rol:3},
+  {email:'facturacion@kamca.test', clave:'Kamca2026', nombre:'Auxiliar de facturación', corto:'equipo de facturación', rol:4},
+];
+const SKEY = 'kamca-sesion';
+let USER = null;
+// 'E' edita · 'V' solo ve · '.' sin acceso
+const can = id => USER ? (PERM[id] || '.')[USER.rol] : '.';
+const allowed = path => { const [id, tab='0'] = path.split('/'); return can(id) != '.' || (id=='configuracion' && tab=='0'); };
+
+function enter(u, remember){
+  USER = {...u, desde: new Date().toLocaleString('es-CO',{dateStyle:'short',timeStyle:'short'})};
+  if(remember !== undefined){   // ingreso desde el formulario: empieza en Inicio
+    route = 'inicio';
+    try{ (remember ? localStorage : sessionStorage).setItem(SKEY, u.email); }catch(e){}
+  }
+  document.body.classList.add('auth');
+  $('#umName').textContent = USER.nombre;
+  $('#umRole').textContent = ROLES[USER.rol] + ' · Planta Mamonal';
+  $('#userBtn').title = USER.nombre;
+  $('#userBtn').setAttribute('aria-label', 'Usuario: ' + USER.nombre);
+  $('#umConfig').style.display = can('configuracion')=='.' ? 'none' : '';
+  if(!allowed(route)) route = 'inicio';
+  render();
+}
+function logout(){
+  USER = null;
+  try{ sessionStorage.removeItem(SKEY); localStorage.removeItem(SKEY); }catch(e){}
+  menu(false); userMenu(false);
+  document.body.classList.remove('auth');
+  $('#lgPass').value = ''; $('#lgEmail').focus();
+}
+let route = (location.hash.startsWith('#solicitud/') ? '' : location.hash.slice(1)) || 'inicio';
+// Resalta la información de destino: un id ("oc") o un selector (".st-r")
+function flash(target){
+  const els = /^[\w-]+$/.test(target) ? [document.getElementById(target)].filter(Boolean) : [...document.querySelectorAll(target)];
+  if(!els.length) return;
+  els[0].scrollIntoView({block:'center', behavior:'smooth'});
+  els.forEach(el=>{ el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); });
+}
+function go(full){
+  const [path, target] = full.split('#');
+  if(!allowed(path)){
+    const m = MODULES.find(x=>x.id==path.split('/')[0]);
+    toast(`Tu rol no tiene acceso a ${m ? m.t : 'ese módulo'}`); return;
+  }
+  const prev = route;
+  route = path;
+  try{ history.replaceState(null,'','#'+path); }catch(e){}
+  const same = path == prev;
+  render(); if(!same || !target) $('main').scrollTop = 0;
+  if(target) flash(target);
+}
+function render(){
+  if(!USER) return;
+  if(!allowed(route)) route = 'inicio';
+  const [id='inicio', tab, sel] = route.split('/');
+  const m = MODULES.find(x=>x.id==id) || MODULES[0];
+  $('#view').classList.toggle('ro', can(m.id)=='V' && m.id!='inicio');
+  $('#view').innerHTML = m.id=='inicio' ? home() : moduleView(m.id, tab, sel);
+  $('#crumb').innerHTML = m.id=='inicio' ? '<b>Inicio</b> · Miércoles 7 de octubre de 2026 · Planta Mamonal' : `<b>${m.t}</b>`;
+  $('#nav').innerHTML = MODULES.filter(x=>can(x.id)!='.').map((x,i)=>`${i==0||x.group?`<div class="group">${x.group||'Módulos'}</div>`:''}<button class="mi ${x.id==m.id?'on':''}" data-go="${x.id}"><span class="t">${x.t}${x.isNew?'<span class="new">NUEVO</span>':''}</span></button>`).join('');
+  document.querySelectorAll('#view [data-go]:not(button)').forEach(el=>{ el.tabIndex = 0; el.setAttribute('role','link'); });
+  runCalc(); bindConfig(); bindSol();
+  const q = $('#pq'); if(q) q.addEventListener('input',()=>document.querySelectorAll('#pt tr').forEach(r=>r.style.display=r.dataset.s.includes(q.value.toLowerCase())?'':'none'));
+}
+function userMenu(open){ $('#userMenu').classList.toggle('on',open); $('#userBtn').setAttribute('aria-expanded',open); }
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('on'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('on'),1800); }
+function menu(open){ $('#app').parentElement.classList.toggle('menu-open',open); $('#burger').setAttribute('aria-expanded',open); }
+document.addEventListener('click', e=>{
+  const g = e.target.closest('[data-go]');
+  if(!e.target.closest('.um')) userMenu(false);
+  if(g){ go(g.dataset.go); menu(false); userMenu(false); }
+  else if(e.target.closest('a[href="#inicio"]')){ e.preventDefault(); go('inicio'); }
+});
+$('#burger').onclick = ()=>menu(true);
+$('#close').onclick = $('#scrim').onclick = ()=>menu(false);
+document.addEventListener('keydown', e=>{
+  if(e.key=='Enter' && e.target.matches?.('[data-go]:not(button)')){ e.preventDefault(); e.target.click(); }
+  if(e.key=='Escape'){ menu(false); userMenu(false); document.querySelectorAll('.modal.on').forEach(m=>m.classList.remove('on')); }});
+$('#supList').innerHTML = SUPUESTOS.map(s=>`<li class="wa">${s}<span>Por confirmar</span></li>`).join('');
+$('#supClose').onclick = ()=>$('#supModal').classList.remove('on');
+document.querySelectorAll('.modal [data-close]').forEach(b=>b.onclick = ()=>b.closest('.modal').classList.remove('on'));
+document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click', e=>{ if(e.target==m) m.classList.remove('on'); }));
+$('#lkGen').onclick = genLink;
+$('#userBtn').onclick = ()=>userMenu(!$('#userMenu').classList.contains('on'));
+$('#supItem').onclick = ()=>{ userMenu(false); $('#supModal').classList.add('on'); };
+$('#logout').onclick = logout;
+$('#lgShow').onclick = ()=>{ const p = $('#lgPass'), show = p.type=='password'; p.type = show ? 'text' : 'password'; $('#lgShow').textContent = show ? 'Ocultar' : 'Mostrar'; };
+$('#lgForm').onsubmit = e=>{
+  e.preventDefault();
+  const email = $('#lgEmail').value.trim().toLowerCase(), clave = $('#lgPass').value;
+  const u = DEMO_USERS.find(x=>x.email==email && x.clave==clave);
+  $('#lgErr').classList.toggle('on', !u);
+  if(!u){ $('#lgPass').value = ''; $('#lgPass').focus(); return; }
+  enter(u, $('#lgRem').checked);
+};
+window.addEventListener('hashchange', ()=>{ const h = location.hash.slice(1); if(h.startsWith('solicitud/')) return showForm(h.split('/')[1]); route = h || 'inicio'; render(); });
+let saved = null;
+try{ saved = sessionStorage.getItem(SKEY) || localStorage.getItem(SKEY); }catch(e){}
+const su = DEMO_USERS.find(u=>u.email==saved);
+if(su) enter(su);
+if(location.hash.startsWith('#solicitud/')) showForm(location.hash.split('/')[1]);   // el proveedor abre su link sin ingresar
+else if(!su) $('#lgEmail').focus();
+</script>
+</body>
+</html>
