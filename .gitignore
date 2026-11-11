@@ -15,3 +15,7 @@ data/*.sqlite-*
 
 .vercel/
 .DS_Store
+
+# documentos del cliente y entregables locales (no van al repositorio)
+01_Documentos_KAMCA/
+03_Entregables_KAMCA/
