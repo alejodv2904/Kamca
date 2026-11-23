@@ -9,7 +9,7 @@ datos guardados en base de datos, ingreso con usuario y permisos por rol.
 ```bash
 npm install
 cp .env.example .env.local     # y ponga un SESSION_SECRET (ver el archivo)
-npm run migrar                 # crea data/kamca.sqlite con las tablas y los datos de muestra
+npm run migrar                 # opcional: el servidor ya lo hace solo al arrancar (instrumentation.ts)
 npm run crear-admin            # pide correo, nombre y clave (la clave no se ve ni se guarda en ningún archivo)
 npm run dev
 ```
