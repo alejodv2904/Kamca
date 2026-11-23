@@ -1,12 +1,13 @@
 import { createClient } from '@libsql/client';
 import { readdirSync, readFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { urlBase } from './dburl';
 
 /** Aplica db/migraciones/*.sql en orden; recuerda cuáles ya corrieron (idempotente).
  *  Misma lógica que scripts/migrar.mjs, pero la llama el servidor al arrancar. */
 export async function migrarBase() {
-  const url = process.env.KAMCA_DB_URL?.trim() || 'file:data/kamca.sqlite';
-  if (url.startsWith('file:')) mkdirSync('data', { recursive: true });
+  const url = urlBase();
+  if (url === 'file:data/kamca.sqlite') mkdirSync('data', { recursive: true });
   const db = createClient({ url, authToken: process.env.KAMCA_DB_TOKEN?.trim() });
   try {
     await db.execute("CREATE TABLE IF NOT EXISTS migraciones (nombre TEXT PRIMARY KEY, aplicada TEXT NOT NULL DEFAULT (datetime('now')))");

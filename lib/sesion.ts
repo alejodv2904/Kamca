@@ -1,5 +1,6 @@
 import 'server-only';
 import { SignJWT, jwtVerify } from 'jose';
+import { accesoDirectoActivo } from './acceso';
 
 // Sesión: JWT firmado en una cookie HttpOnly. Solo lleva id y rol; el resto se
 // consulta en la base (lib/usuarios.ts), así que quitar el acceso a alguien
@@ -12,8 +13,8 @@ export type Sesion = { id: string; rol: string };
 
 function llave(): Uint8Array {
   let s = process.env.SESSION_SECRET?.trim();
-  // Solo en desarrollo: clave fija para no tener que configurar nada. Nunca en producción.
-  if (!s && process.env.NODE_ENV !== 'production') s = 'kamca-desarrollo-no-usar-en-produccion-0123456789';
+  // Sin SESSION_SECRET y con el acceso directo activo (demostración): clave de respaldo.
+  if (!s && accesoDirectoActivo()) s = 'kamca-demostracion-sin-secreto-0123456789';
   if (!s) throw new Error('Falta SESSION_SECRET (ver .env.example).');
   return new TextEncoder().encode(s);
 }
