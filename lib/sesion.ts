@@ -11,7 +11,9 @@ const HORAS = 10;
 export type Sesion = { id: string; rol: string };
 
 function llave(): Uint8Array {
-  const s = process.env.SESSION_SECRET?.trim();
+  let s = process.env.SESSION_SECRET?.trim();
+  // Solo en desarrollo: clave fija para no tener que configurar nada. Nunca en producción.
+  if (!s && process.env.NODE_ENV !== 'production') s = 'kamca-desarrollo-no-usar-en-produccion-0123456789';
   if (!s) throw new Error('Falta SESSION_SECRET (ver .env.example).');
   return new TextEncoder().encode(s);
 }

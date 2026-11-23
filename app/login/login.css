@@ -114,3 +114,15 @@ main.lg{--e:cubic-bezier(.22,1,.36,1);position:relative;min-height:100vh;min-hei
   .lg-ok .lg-tarjeta,.lg-ok .lg-logo{opacity:0}
   .lg-ok .lg-bienvenida,.lg-bienvenida b,.lg-bienvenida>span,.lg-ok .anillo{opacity:1}
 }
+
+/* ---------- ingreso directo (un clic) ---------- */
+.lg-cuentas{margin-top:16px;padding-top:14px;border-top:1px solid #25313a}
+.lg-cuentas-t{font:600 10.5px/1 var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:#8a99a2;margin-bottom:10px}
+.lg-cuentas-g{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.lg-cuenta{display:grid;gap:2px;text-align:left;padding:9px 11px;border-radius:8px;background:#0e1418;border:1px solid #25313a;color:#e5ecef;cursor:pointer;transition:border-color .18s,background .18s,transform .15s}
+.lg-cuenta b{font:600 13px var(--f-sans)}
+.lg-cuenta small{font-size:11px;color:#8a99a2}
+.lg-cuenta:hover:not(:disabled){border-color:#e8862a;background:#141c21}
+.lg-cuenta:active:not(:disabled){transform:scale(.97)}
+.lg-cuenta:focus-visible{outline:2px solid #e8862a;outline-offset:2px}
+.lg-cuenta:disabled{opacity:.55;cursor:default}

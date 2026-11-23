@@ -3,7 +3,9 @@
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
-import { ingresar } from './acciones';
+import { ingresar, ingresarDirecto } from './acciones';
+
+type Cuenta = { id: string; nombre: string; rol: string };
 
 type Fase = 'espera' | 'cargando' | 'ok';
 
@@ -16,7 +18,7 @@ function saludo(h: number) {
   return h < 12 ? 'Buenos días' : h < 19 ? 'Buenas tardes' : 'Buenas noches';
 }
 
-export default function LoginPantalla() {
+export default function LoginPantalla({ cuentas = [] }: { cuentas?: Cuenta[] }) {
   const router = useRouter();
   const [fase, setFase] = useState<Fase>('espera');
   const [error, setError] = useState('');
@@ -66,6 +68,28 @@ export default function LoginPantalla() {
     setNombre((r.nombre ?? '').split(' ')[0]);
     setFase('ok');
     await dormir(650); // saludo breve (la animación de salida dura ~0,65 s)
+    router.replace('/tablero');
+  }
+
+  async function entrarCon(id: string) {
+    if (fase !== 'espera') return;
+    setError('');
+    setFase('cargando');
+    let r: Awaited<ReturnType<typeof ingresarDirecto>>;
+    try {
+      r = await ingresarDirecto(id);
+    } catch {
+      r = { error: 'No se pudo conectar. Intente de nuevo.' };
+    }
+    if (!r.ok) {
+      setFase('espera');
+      setError(r.error ?? 'No se pudo ingresar.');
+      setSacudir(true);
+      return;
+    }
+    setNombre((r.nombre ?? '').split(' ')[0]);
+    setFase('ok');
+    await dormir(650);
     router.replace('/tablero');
   }
 
@@ -132,6 +156,19 @@ export default function LoginPantalla() {
               <span className="barra" aria-hidden="true" />
             </button>
           </form>
+          {cuentas.length > 0 && (
+            <div className="lg-cuentas">
+              <p className="lg-cuentas-t">Ingreso directo · un clic</p>
+              <div className="lg-cuentas-g">
+                {cuentas.map((c) => (
+                  <button key={c.id} type="button" className="lg-cuenta" disabled={fase !== 'espera'} onClick={() => entrarCon(c.id)}>
+                    <b>{c.nombre}</b>
+                    <small>{c.rol}</small>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
           <p className="lg-pie">Acceso solo para personal autorizado de KAMCA.</p>
         </div>
       </div>
