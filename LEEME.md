@@ -27,3 +27,7 @@ No hay carpeta `02`: era la de Puerto Bita y se movió a `Equipo/Puerto_Bita/`. 
 - Definir el alcance con el puerto: sus propios procesos, la operación de KAMCA o la interfaz entre los dos.
 - Conseguir la hoja de la barcaza Opita y los datos reales de KAMCA (volúmenes, tiempos, costos).
 - Confirmar si la Opita atraca en Bita (el RCTO describe barcazas de 45 × 12 × 2 m) y el estado de la concesión.
+
+## Despliegue
+
+El código se despliega desde la rama `main` en Vercel. El ingreso directo (un clic) se apaga con `KAMCA_ACCESO_DIRECTO=0`.
