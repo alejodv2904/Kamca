@@ -1,10 +1,11 @@
 import 'server-only';
 import { createClient, type Client, type InArgs } from '@libsql/client';
+import { urlBase } from './dburl';
 
 // Base de datos de KAMCA. Por defecto un archivo local (data/kamca.sqlite);
 // con KAMCA_DB_URL (+ KAMCA_DB_TOKEN) apunta a Turso. Variables propias: no
 // reutilizan las de Control Urbano a propósito, para no tocar esa base.
-const url = process.env.KAMCA_DB_URL?.trim() || 'file:data/kamca.sqlite';
+const url = urlBase();
 const authToken = process.env.KAMCA_DB_TOKEN?.trim();
 
 const cache = globalThis as unknown as { __kamcaDb?: Client };
