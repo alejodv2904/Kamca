@@ -6,6 +6,14 @@ import { usePathname } from 'next/navigation';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { salir } from '@/app/login/acciones';
 import { Tooltips } from './Tooltips';
+import { COOKIE_TEMA, type Tema } from '@/lib/tema';
+
+const Sol = (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg>
+);
+const Luna = (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" /></svg>
+);
 
 const Persona = (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" /></svg>
@@ -21,9 +29,19 @@ export function BotonSupuestos({ children, className = 'btn ghost sm' }: { child
 export type ItemMenu = { ruta: string; nombre: string; ap: string };
 
 export default function Shell(
-  { modulos, nombre, rol, children }: { modulos: ItemMenu[]; nombre: string; rol: string; children: ReactNode }
+  { modulos, nombre, rol, tema: temaInicial, children }:
+  { modulos: ItemMenu[]; nombre: string; rol: string; tema: Tema; children: ReactNode }
 ) {
   const ruta = usePathname();
+  const [tema, setTema] = useState<Tema>(temaInicial);
+  const claro = tema === 'claro';
+  // Cambia el tema al instante y lo recuerda un año en este navegador.
+  const cambiarTema = () => {
+    const nuevo: Tema = claro ? 'oscuro' : 'claro';
+    setTema(nuevo);
+    document.documentElement.dataset.tema = nuevo;
+    document.cookie = `${COOKIE_TEMA}=${nuevo}; path=/; max-age=31536000; samesite=lax`;
+  };
   const [menu, setMenu] = useState(false);
   const [drawer, setDrawer] = useState(false);
   const [usr, setUsr] = useState(false);
@@ -47,6 +65,10 @@ export default function Shell(
         <Link href="/tablero" className="marca-top" aria-label="KAMCA, ir al tablero"><Image src="/kamca-nombre.png" alt="KAMCA" width={2524} height={964} priority style={{ height: 30, width: 'auto' }} /></Link>
         <div className="crumb">Planta Mamonal · <b>{actual?.nombre ?? 'Tablero'}</b></div>
         <div className="sp" />
+        <button className="avatar tema" type="button" onClick={cambiarTema}
+          aria-label={claro ? 'Cambiar a modo oscuro' : 'Cambiar a modo claro'} title={claro ? 'Modo oscuro' : 'Modo claro'}>
+          {claro ? Luna : Sol}
+        </button>
         <div className="um">
           <button className="avatar" type="button" aria-haspopup="menu" aria-expanded={usr} aria-label={'Usuario: ' + nombre} title={nombre} onClick={() => setUsr(!usr)}>{Persona}</button>
           {usr && (
