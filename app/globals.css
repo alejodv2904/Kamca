@@ -12,8 +12,24 @@
   --f-sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
   --f-cond:"IBM Plex Sans Condensed","Arial Narrow","IBM Plex Sans",system-ui,sans-serif;
   --f-mono:"IBM Plex Mono",ui-monospace,"Cascadia Mono",Consolas,monospace;
+  --line-hover:#3b4b56; --sombra:#0009;
   --r:8px; color-scheme:dark;
 }
+/* Modo claro: se activa con el botón sol/luna de la barra superior (cookie kamca_tema). */
+:root[data-tema="claro"]{
+  --petrol:#2c5a6e; --petrol-2:#22495a; --petrol-soft:#e2edf2;
+  --ink:#15212a; --ink-2:#55646d; --ink-3:#74838c;
+  --bg:#f2f4f6; --surface:#ffffff; --surface-2:#edf1f3; --line:#d5dce1; --line-2:#e4e9ec; --line-hover:#aebbc3;
+  --ap:#e8862a; --ap-on:#1b1206; --ap-soft:#fce8d4; --ap-ink:#9c4c0c;
+  --ok:#1d8250; --ok-soft:#dcf1e5; --alert:#c4342c; --alert-soft:#fbe4e2; --warn:#c79210; --warn-ink:#805c00; --warn-soft:#faf0d0;
+  --side-bg:#ffffff; --side-ink:#15212a; --side-ink-2:#55646d; --side-hover:#edf1f3; --side-active:#edf1f3; --side-active-ink:#15212a;
+  --btn-bg:#15212a; --btn-ink:#ffffff;
+  --s-hoy:#9ba8b0; --s-plat:#3b84b8;
+  --sombra:#14232c2e;
+  color-scheme:light;
+}
+/* El logo es plateado (pensado para fondo oscuro): en modo claro se oscurece. */
+:root[data-tema="claro"] .marca-top img,:root[data-tema="claro"] .menu-lat header img{filter:brightness(.2)}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{background:var(--bg)}
@@ -36,7 +52,7 @@ button,input,select{font:inherit;color:inherit}
 .app{min-height:calc(100vh - 52px)}
 .top{position:sticky;top:0;z-index:40;height:52px;display:flex;align-items:center;gap:12px;padding:0 14px;border-bottom:1px solid var(--line);background:var(--surface)}
 .burger{width:34px;height:34px;border-radius:6px;display:grid;place-items:center;border:1px solid var(--line);background:none;cursor:pointer;flex:none;transition:background .15s,border-color .15s}
-.burger:hover{background:var(--surface-2);border-color:#3b4b56}
+.burger:hover{background:var(--surface-2);border-color:var(--line-hover)}
 .burger span{display:block;width:16px;height:2px;background:var(--ink);border-radius:1px;box-shadow:0 -5px 0 var(--ink),0 5px 0 var(--ink)}
 .marca-top{display:flex;align-items:center;height:100%;flex:none}
 .marca-top img{height:30px;width:auto;display:block}
@@ -45,9 +61,9 @@ button,input,select{font:inherit;color:inherit}
 .top .sp{flex:1}
 .um{position:relative}
 .avatar{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;color:var(--ink);background:none;cursor:pointer;flex:none;transition:background .15s,border-color .15s}
-.avatar:hover,.avatar[aria-expanded="true"]{background:var(--surface-2);border-color:#3b4b56}
+.avatar:hover,.avatar[aria-expanded="true"]{background:var(--surface-2);border-color:var(--line-hover)}
 .avatar svg{width:18px;height:18px}
-.um-menu{position:absolute;right:0;top:42px;width:262px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:0 12px 30px #0009;z-index:45;overflow:hidden;transform-origin:top right;animation:um-in .14s ease-out}
+.um-menu{position:absolute;right:0;top:42px;width:262px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:0 12px 30px var(--sombra);z-index:45;overflow:hidden;transform-origin:top right;animation:um-in .14s ease-out}
 @keyframes um-in{from{opacity:0;transform:translateY(-4px) scale(.98)}}
 .um-h{display:flex;gap:10px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line)}
 .um-h .avatar{width:38px;height:38px;cursor:default}

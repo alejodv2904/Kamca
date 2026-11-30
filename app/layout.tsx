@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
+import { cookies } from "next/headers";
 import "./globals.css";
+import { COOKIE_TEMA, leerTema } from "@/lib/tema";
 
 export const metadata: Metadata = {
   title: "KAMCA Plataforma de Operaciones",
@@ -8,9 +10,10 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover" };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const tema = leerTema((await cookies()).get(COOKIE_TEMA)?.value);
   return (
-    <html lang="es">
+    <html lang="es" data-tema={tema}>
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
