@@ -1,5 +1,5 @@
 import { Cabecera } from '@/components/ui';
-import { calc, fmt } from '@/lib/calculos';
+import { calc, fmt, fmtFecha } from '@/lib/calculos';
 import { balances, parametrosCompra } from '@/lib/datos';
 import { puedeEscribir } from '@/lib/roles';
 import { exigirModulo } from '@/lib/usuarios';
@@ -25,7 +25,7 @@ export default async function Produccion() {
             <tbody>
               {hechos.map((b) => (
                 <tr key={b.id}>
-                  <td className="mono">{b.id}</td><td>{b.creado}</td>
+                  <td className="mono">{b.id}</td><td>{fmtFecha(b.creado)}</td>
                   <td className="r">{fmt(b.inicial, 1)}</td><td className="r">{fmt(b.entradas, 1)}</td><td className="r">{fmt(b.salidas, 1)}</td><td className="r">{fmt(b.final, 1)}</td>
                   <td className="r"><b>{fmt(b.merma, 1)}</b></td><td className="r">{fmt(b.merma_pct, 2)} %</td>
                 </tr>

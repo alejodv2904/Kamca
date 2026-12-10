@@ -1,5 +1,5 @@
 import { Cabecera, Pill } from '@/components/ui';
-import { fmt } from '@/lib/calculos';
+import { fmt, fmtFecha } from '@/lib/calculos';
 import { analisisLab } from '@/lib/datos';
 import { puedeEscribir } from '@/lib/roles';
 import { exigirModulo } from '@/lib/usuarios';
@@ -24,7 +24,7 @@ export default async function Laboratorio() {
             <tbody>
               {hechos.map((a) => (
                 <tr key={a.id}>
-                  <td className="mono">{a.id}</td><td>{a.creado}</td><td>{a.producto}</td><td>{a.color}</td>
+                  <td className="mono">{a.id}</td><td>{fmtFecha(a.creado)}</td><td>{a.producto}</td><td>{a.color}</td>
                   <td className="r">{fmt(a.api, 1)}</td><td className="r">{fmt(a.temp_f, 0)}</td>
                   <td><Pill tono={a.conforme ? 'ok' : 'alert'}>{a.conforme ? 'Conforme' : 'No conforme'}</Pill></td>
                 </tr>

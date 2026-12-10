@@ -98,3 +98,16 @@ export const densidad15 = (api: number) => DR(api) * 999.0; // kg/m³
 
 // Sellos del tiquete de origen del ejemplo de recepción (la plataforma los trae de AP5 cuando exista).
 export const SELLOS_ORIGEN = ['5102341', '5102342', '5102343', '5102344', '5102345'];
+
+// ---------- fechas ----------
+
+/** Las marcas de la base (datetime('now')) están en UTC: se muestran en hora de Colombia. */
+export function fmtFecha(utc: string | null | undefined): string {
+  if (!utc) return '—';
+  const d = new Date(utc.replace(' ', 'T') + (/[zZ]|[+-]\d\d:?\d\d$/.test(utc) ? '' : 'Z'));
+  if (isNaN(d.getTime())) return utc;
+  return d.toLocaleString('es-CO', {
+    timeZone: 'America/Bogota', day: '2-digit', month: '2-digit', year: 'numeric',
+    hour: '2-digit', minute: '2-digit', hour12: false,
+  }).replace(',', '');
+}

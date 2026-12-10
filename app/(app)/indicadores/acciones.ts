@@ -3,11 +3,13 @@
 import { revalidatePath } from 'next/cache';
 import { PARAMETROS_EJEMPLO, parametrosValidos, type ParametrosCompra } from '@/lib/calculos';
 import { auditar, ejecutar } from '@/lib/db';
-import { exigirEscritura } from '@/lib/usuarios';
+import { permisoEscritura } from '@/lib/usuarios';
 
 /** Guarda los parámetros vigentes de la calculadora (los usan Tablero y Compras). */
 export async function guardarParametros(p: ParametrosCompra): Promise<{ ok: boolean; error?: string }> {
-  const u = await exigirEscritura('parametros');
+  const permiso = await permisoEscritura('parametros');
+  if ('error' in permiso) return { ok: false, error: permiso.error };
+  const u = permiso.usuario;
   // Solo se aceptan las claves conocidas y números finitos: lo que llega del navegador no es confiable.
   const limpio = {} as ParametrosCompra;
   for (const k of Object.keys(PARAMETROS_EJEMPLO) as (keyof ParametrosCompra)[]) limpio[k] = Number(p?.[k]);

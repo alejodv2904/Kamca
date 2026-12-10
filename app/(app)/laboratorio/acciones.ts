@@ -2,14 +2,16 @@
 
 import { revalidatePath } from 'next/cache';
 import { auditar, ejecutar } from '@/lib/db';
-import { exigirEscritura } from '@/lib/usuarios';
+import { permisoEscritura } from '@/lib/usuarios';
 
 const PRODUCTOS = ['Diluyente liviano', 'IFO 380', 'Crudo'];
 
 export async function guardarAnalisis(d: {
   producto: string; color: string; api: number; tempF: number; apiMin: number; apiMax: number;
 }): Promise<{ ok: boolean; error?: string }> {
-  const u = await exigirEscritura('laboratorio');
+  const p = await permisoEscritura('laboratorio');
+  if ('error' in p) return { ok: false, error: p.error };
+  const u = p.usuario;
   const color = String(d.color ?? '').trim().slice(0, 60);
   if (!PRODUCTOS.includes(d.producto) || !color) return { ok: false, error: 'Producto o color inválido.' };
   if (![d.api, d.tempF, d.apiMin, d.apiMax].every(Number.isFinite) || d.api <= 0 || d.api > 100 || d.apiMin > d.apiMax) {

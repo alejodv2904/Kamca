@@ -1,4 +1,4 @@
-import { createClient } from '@libsql/client';
+import { createClient, type Client } from '@libsql/client';
 import { readdirSync, readFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { urlBase } from './dburl';
@@ -15,11 +15,29 @@ export async function migrarBase() {
     const dir = join(process.cwd(), 'db', 'migraciones');
     for (const archivo of readdirSync(dir).filter((f) => f.endsWith('.sql')).sort()) {
       if (hechas.has(archivo)) continue;
-      await db.executeMultiple(readFileSync(join(dir, archivo), 'utf8'));
-      await db.execute({ sql: 'INSERT INTO migraciones (nombre) VALUES (?)', args: [archivo] });
-      console.log('[kamca] migración aplicada:', archivo);
+      if (await aplicar(db, archivo, readFileSync(join(dir, archivo), 'utf8'))) console.log('[kamca] migración aplicada:', archivo);
     }
   } finally {
     db.close();
+  }
+}
+
+/** Aplica una migración en una sola transacción: o queda completa o no queda nada.
+ *  Si dos instancias arrancan a la vez, la segunda ve dentro de la transacción que
+ *  la primera ya la aplicó y no hace nada. Devuelve si la aplicó esta llamada. */
+export async function aplicar(db: Client, archivo: string, sql: string): Promise<boolean> {
+  const tx = await db.transaction('write');
+  try {
+    const ya = await tx.execute({ sql: 'SELECT 1 FROM migraciones WHERE nombre = ?', args: [archivo] });
+    if (ya.rows.length) { await tx.rollback(); return false; }
+    await tx.executeMultiple(sql);
+    await tx.execute({ sql: 'INSERT INTO migraciones (nombre) VALUES (?)', args: [archivo] });
+    await tx.commit();
+    return true;
+  } catch (e) {
+    await tx.rollback().catch(() => {});
+    throw e;
+  } finally {
+    tx.close();
   }
 }

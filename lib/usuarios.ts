@@ -33,3 +33,13 @@ export async function exigirEscritura(accion: Accion): Promise<Usuario> {
   if (!puedeEscribir(u.rol, accion)) throw new Error('Su rol no puede hacer esto.');
   return u;
 }
+
+/** Como exigirEscritura, pero devuelve el motivo en vez de lanzar: así la pantalla
+ *  muestra «Sesión vencida…» junto al botón en lugar de caer en la página de error. */
+export async function permisoEscritura(accion: Accion): Promise<{ usuario: Usuario } | { error: string }> {
+  try {
+    return { usuario: await exigirEscritura(accion) };
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : 'No se pudo comprobar el permiso.' };
+  }
+}

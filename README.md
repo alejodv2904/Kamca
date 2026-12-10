@@ -51,6 +51,20 @@ rayitas, Inicio en una pantalla, módulos unificados, Proveedores con solicitude
 de ingreso y Configuración. Se abre con doble clic. `prototipo/CAMBIOS.md`
 explica cómo pasarla a esta app.
 
+## Demo en Vercel
+
+- **Reiniciar demo**: Administrador y Gerencia lo tienen en el menú del usuario
+  (arriba a la derecha). Borra recepciones, análisis, balances y cambios, y
+  vuelve a cargar la semilla `002`. Usuarios y auditoría se conservan. Solo
+  aparece con el acceso directo activo.
+- **Para que lo guardado no se pierda**, conecte una base Turso (plan
+  gratuito): cree la base (`turso db create kamca-demo`), saque la URL
+  (`turso db show kamca-demo --url`) y un token (`turso db tokens create
+  kamca-demo`), y póngalos en Vercel como `KAMCA_DB_URL` y `KAMCA_DB_TOKEN`.
+  Las migraciones se aplican solas al primer arranque. Sin esto, la base vive en
+  `/tmp` de cada instancia: lo guardado puede no verse en la siguiente visita.
+- Las horas se guardan en UTC y se muestran en hora de Colombia (`fmtFecha`).
+
 ## Lo que sigue siendo del prototipo
 
 Indicadores de mercado (Brent, WTI, TRM), mulas en ruta, tanques de planta y

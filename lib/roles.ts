@@ -46,7 +46,7 @@ const VER: Record<IdModulo, Rol[]> = {
 /** Quién puede ESCRIBIR (acciones de servidor). Quien no figura aquí solo mira. */
 export type Accion =
   | 'parametros' | 'oc_enviar' | 'oc_aprobar' | 'oc_programar'
-  | 'recepcion' | 'laboratorio' | 'balance' | 'despacho' | 'barcaza';
+  | 'recepcion' | 'laboratorio' | 'balance' | 'despacho' | 'barcaza' | 'demo_reiniciar';
 
 const ESCRIBIR: Record<Accion, Rol[]> = {
   parametros: ['comercial'],
@@ -58,6 +58,7 @@ const ESCRIBIR: Record<Accion, Rol[]> = {
   balance: ['produccion'],
   despacho: ['despacho'],
   barcaza: ['produccion'],
+  demo_reiniciar: [], // solo gerencia / admin, y solo con la demo activa
 };
 
 const TODO: Rol[] = ['admin', 'gerencia'];
