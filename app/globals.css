@@ -67,7 +67,7 @@ kbd{font:500 10.5px/1 var(--f-mono);color:var(--ink-3);border:1px solid var(--li
 
 /* menú lateral */
 .lat{background:var(--side-bg);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0;overflow:hidden;z-index:51}
-.lat-marca{height:84px;flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 12px 0 16px;border-bottom:1px solid var(--line)}
+.lat-marca{position:relative;height:84px;flex:none;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 12px;border-bottom:1px solid var(--line)}
 .lat-logo{display:flex;align-items:center;gap:10px;min-width:0;height:100%}
 .lat-logo .emb{width:28px;height:28px;flex:none;display:grid;place-items:center;border-radius:7px;background:var(--btn-bg);color:var(--btn-ink);font:700 16px/1 var(--f-cond);letter-spacing:-.02em}
 .lat-logo .nom{height:68px;width:auto}
@@ -102,7 +102,7 @@ kbd{font:500 10.5px/1 var(--f-mono);color:var(--ink-3);border:1px solid var(--li
 .plegado .lat-nav a,.plegado .lat-plegar{justify-content:center;padding:0}
 
 /* barra de herramientas */
-.top{height:52px;flex:none;display:flex;align-items:center;gap:8px;padding:0 14px 0 18px;border-bottom:1px solid var(--line);background:var(--surface)}
+.top{height:84px;flex:none;display:flex;align-items:center;gap:8px;padding:0 14px 0 18px;border-bottom:1px solid var(--line);background:var(--surface)}
 .top .sp{flex:1}
 .burger{display:none}
 .migas{display:flex;align-items:center;gap:4px;font-size:13px;color:var(--ink-3);min-width:0;white-space:nowrap}
@@ -173,7 +173,7 @@ kbd{font:500 10.5px/1 var(--f-mono);color:var(--ink-3);border:1px solid var(--li
   .sw,.sw.plegado{display:block;height:auto;overflow:visible}
   .area{min-height:100vh;min-height:100dvh}
   main{overflow:visible;padding-block:18px 40px}
-  .top{position:sticky;top:0;z-index:40;padding:0 10px}
+  .top{position:sticky;top:0;z-index:40;height:52px;padding:0 10px}
   .burger{display:grid}
   .buscar{width:32px;padding:0;justify-content:center;border-color:transparent;background:none}
   .buscar span,.buscar kbd{display:none}
@@ -184,10 +184,10 @@ kbd{font:500 10.5px/1 var(--f-mono);color:var(--ink-3);border:1px solid var(--li
   .menu-open .scrim{opacity:1;pointer-events:auto}
   .lat{position:fixed;top:0;left:0;bottom:0;width:300px;max-width:86vw;transform:translateX(-102%);visibility:hidden;transition:transform .24s cubic-bezier(.22,1,.36,1),visibility 0s .24s;box-shadow:0 0 40px var(--sombra)}
   .menu-open .lat{transform:none;visibility:visible;transition:transform .24s cubic-bezier(.22,1,.36,1),visibility 0s}
-  .lat-cerrar{display:grid}
+  .lat-cerrar{display:grid;position:absolute;right:12px;top:50%;transform:translateY(-50%)}
   .lat-pie{display:none}
   /* en el móvil el menú siempre se ve completo, aunque en escritorio esté plegado */
-  .plegado .lat-marca{padding:0 12px 0 16px;justify-content:space-between}
+  .plegado .lat-marca{padding:0 12px}
   .plegado .lat-planta div,.plegado .lat-nav .tx{display:initial}
   .plegado .lat-logo .nom{height:68px;width:auto}
   .plegado .lat-planta{justify-content:flex-start;margin:12px 10px 4px;padding:8px 10px}
