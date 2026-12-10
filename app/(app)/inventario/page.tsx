@@ -3,7 +3,7 @@ import { Aps, Cabecera, Ir, Pill, PorConectar, Real, Nota, Seccion } from '@/com
 import { fmt, fmtFecha } from '@/lib/calculos';
 import { inicioTurnoUtc } from '@/lib/balance';
 import { entradasPorTanque } from '@/lib/cadena-datos';
-import { PRODUCTO, tanques, ultimasMediciones } from '@/lib/inventario-datos';
+import { PRODUCTO, tanques, TURNOS, turnosDelDia, ultimasMediciones } from '@/lib/inventario-datos';
 import { puedeEscribir } from '@/lib/roles';
 import { exigirModulo } from '@/lib/usuarios';
 import MedicionTurno from './MedicionTurno';
@@ -15,11 +15,11 @@ const OPACIDAD: Record<string, number> = { crudo_especificacion: 0.85, crudo_rep
 export default async function Inventario() {
   const u = await exigirModulo('inventario');
   const hace7 = new Date(Date.now() - 7 * 86400_000).toLocaleDateString('en-CA', { timeZone: 'America/Bogota' });
-  const [lista, medidas, entradas] = await Promise.all([tanques(), ultimasMediciones(), entradasPorTanque(inicioTurnoUtc(hace7))]);
+  const hoy = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' });
+  const [lista, medidas, entradas, deHoy] = await Promise.all([tanques(), ultimasMediciones(), entradasPorTanque(inicioTurnoUtc(hace7)), turnosDelDia(hoy)]);
   const entro = new Map(entradas.map((e) => [e.tanque, e]));
   const ultima = new Map(medidas.map((m) => [m.tanque, m]));
   const confirmar = lista.filter((t) => t.por_confirmar);
-  const hoy = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' });
   const hora = Number(new Date().toLocaleString('en-US', { hour: 'numeric', hour12: false, timeZone: 'America/Bogota' })) % 24;
   const medibles = lista.filter((t) => t.activo && t.altura_max_mm != null)
     .map((t) => ({ id: t.id, producto: PRODUCTO[t.rol_planta], apiAnterior: ultima.get(t.id)?.api ?? null }));
@@ -28,6 +28,9 @@ export default async function Inventario() {
   const capTotal = conCapacidad.reduce((a, t) => a + (t.capacidad_nominal_bl ?? 0), 0);
   const blActual = conCapacidad.reduce((a, t) => a + (ultima.get(t.id)?.bbl_netos ?? 0), 0);
   const tonActual = lista.reduce((a, t) => a + (ultima.get(t.id)?.toneladas ?? 0), 0);
+  // Medición de turno de hoy: qué tanques ya se midieron a las 06:00 y a las 18:00.
+  const aMedir = lista.filter((t) => t.activo && t.altura_max_mm != null);
+  const medido = (tanque: string, turno: string) => deHoy.some((x) => x.tanque === tanque && x.turno === turno);
   const h = 130, top = 20;
   return (
     <section className="mod">
@@ -55,6 +58,26 @@ export default async function Inventario() {
           </div>
         </div>
       )}
+      <div className="panel">
+        <div className="panel-h"><h2>Medición de turno de hoy</h2><p>{hoy.split('-').reverse().join('/')} · {aMedir.length} tanques se miden a las 06:00 y a las 18:00</p></div>
+        <div className="tbl"><table>
+          <thead><tr><th>Turno</th>{aMedir.map((t) => <th key={t.id} className="mono" style={{ textAlign: 'center' }}>{t.id}</th>)}<th className="r">Medidos</th></tr></thead>
+          <tbody>{TURNOS.map((tu) => {
+            const n = aMedir.filter((t) => medido(t.id, tu)).length;
+            const pasado = tu === '06:00' ? hora >= 7 : hora >= 19;
+            return (
+              <tr key={tu}>
+                <td><b>{tu}</b></td>
+                {aMedir.map((t) => <td key={t.id} style={{ textAlign: 'center' }}>
+                  {medido(t.id, tu) ? <span title="Medido" style={{ color: 'var(--ok)' }}>✓</span>
+                    : <span title={pasado ? 'Falta la medición' : 'Todavía no es la hora'} style={{ color: pasado ? 'var(--alert)' : 'var(--ink-3)' }}>{pasado ? '✗' : '·'}</span>}
+                </td>)}
+                <td className="r"><Pill tono={n === aMedir.length ? 'ok' : pasado ? 'alert' : 'neutral'}>{n} de {aMedir.length}</Pill></td>
+              </tr>
+            );
+          })}</tbody>
+        </table></div>
+      </div>
       {confirmar.length > 0 && (
         <Seccion titulo="Tanques por confirmar" resumen={<>{confirmar.length} tanques · {confirmar.map((t) => t.id).join(', ')} (KAM-19)</>} className="sec-warn">
           <ul className="small" style={{ margin: 0, paddingLeft: 18 }}>{confirmar.map((t) => <li key={t.id}><b>Tanque {t.id}</b> — {t.nota}</li>)}</ul>

@@ -6,7 +6,7 @@ import { balanceDia, diaSiguiente, inicioTurnoUtc, TURNO_BALANCE, type EntradaBa
 
 export type Viaje = {
   id: number; oc: string; placa: string; conductor: string | null; galones_origen: number; api_origen: number; kg_origen: number | null;
-  sellos: string; estado: 'en_ruta' | 'en_planta' | 'recibido'; llegada: string | null; creado: string;
+  conductor_cc: string | null; sellos: string; estado: 'en_ruta' | 'en_planta' | 'recibido'; llegada: string | null; creado: string;
   recepcion: number | null; tanque: string | null; muestra: number | null; muestra_estado: string | null; conforme: number | null; destino: string | null;
   transportadora: string | null; manifiesto: string | null; origen_carga: string | null; destino_carga: string | null;
   /** Última novedad en ruta (tipo y detalle) y cuántas hay. */
@@ -14,10 +14,10 @@ export type Viaje = {
 };
 
 /** Viajes con su recepción, su última muestra de laboratorio y su última novedad: la traza completa de cada mula.
- *  `soloDe`: id del usuario que los registró (la transportadora solo ve los suyos). */
+ *  `soloDe`: nombre de la empresa transportadora (un usuario externo solo ve los de su empresa). */
 export const viajes = (limite = 30, soloDe?: string) =>
   consultar<Viaje>(`
-    SELECT v.id, v.oc, v.placa, v.conductor, v.galones_origen, v.api_origen, v.kg_origen, v.sellos, v.estado, v.llegada, v.creado,
+    SELECT v.id, v.oc, v.placa, v.conductor, v.conductor_cc, v.galones_origen, v.api_origen, v.kg_origen, v.sellos, v.estado, v.llegada, v.creado,
            r.id AS recepcion, r.tanque,
            m.id AS muestra, m.estado AS muestra_estado, m.conforme, m.destino,
            v.transportadora, v.manifiesto, v.origen_carga, v.destino_carga,
@@ -27,7 +27,7 @@ export const viajes = (limite = 30, soloDe?: string) =>
       LEFT JOIN recepciones r ON r.viaje = v.id
       LEFT JOIN muestras_lab m ON m.id = (SELECT x.id FROM muestras_lab x WHERE x.viaje = v.id ORDER BY x.id DESC LIMIT 1)
       LEFT JOIN novedades_viaje n ON n.id = (SELECT x.id FROM novedades_viaje x WHERE x.viaje = v.id ORDER BY x.id DESC LIMIT 1)
-     WHERE ? IS NULL OR v.creado_por = ?
+     WHERE ? IS NULL OR v.transportadora = ?
      ORDER BY (v.estado = 'recibido'), v.id DESC LIMIT ?`, [soloDe ?? null, soloDe ?? null, limite]);
 
 /** Crudo en camino: viajes en ruta, sus galones de tiquete y cuántos tienen novedad. */
@@ -104,3 +104,25 @@ export async function ultimoDiaBalanceable(): Promise<string | null> {
       ORDER BY a.fecha DESC LIMIT 1`, [TURNO_BALANCE, TURNO_BALANCE]);
   return f[0]?.fecha ?? null;
 }
+
+// ---------- Portal de transportadoras ----------
+
+export type Transportadora = { id: number; nombre: string; nit: string | null; contacto: string | null; activo: number; ejemplo: number; usuarios: number };
+export const transportadoras = () => consultar<Transportadora>(`
+  SELECT t.id, t.nombre, t.nit, t.contacto, t.activo, t.ejemplo,
+         (SELECT COUNT(*) FROM usuarios u WHERE u.transportadora = t.id AND u.activo = 1) AS usuarios
+    FROM transportadoras t ORDER BY t.activo DESC, t.nombre`);
+
+export type UsuarioTransportadora = { id: string; correo: string; nombre: string; activo: number; transportadora: number };
+export const usuariosTransportadoras = () => consultar<UsuarioTransportadora>(
+  `SELECT id, correo, nombre, activo, transportadora FROM usuarios WHERE rol = 'transportadora' ORDER BY nombre`);
+
+export type DocumentoTransporte = {
+  id: number; transportadora: number; empresa: string; tipo: string; sujeto: string; numero: string | null; vence: string; ejemplo: number;
+};
+/** Documentos de vehículos y conductores, el que vence primero arriba. `empresa`: solo los de una transportadora. */
+export const documentosTransporte = (empresa?: number) => consultar<DocumentoTransporte>(`
+  SELECT d.id, d.transportadora, t.nombre AS empresa, d.tipo, d.sujeto, d.numero, d.vence, d.ejemplo
+    FROM documentos_transporte d JOIN transportadoras t ON t.id = d.transportadora
+   WHERE ? IS NULL OR d.transportadora = ?
+   ORDER BY d.vence, t.nombre, d.sujeto`, [empresa ?? null, empresa ?? null]);

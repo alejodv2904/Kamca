@@ -15,6 +15,7 @@ export const ETIQUETA_ROL: Record<Rol, string> = {
 /** Módulos de la plataforma, en el orden del menú: [ruta, nombre, puntos de automatización]. */
 export const MODULOS = [
   ['tablero', 'Tablero', 'AP17'],
+  ['comercial', 'Tablero comercial', 'AP17'],
   ['indicadores', 'Indicadores de compra', 'AP2'],
   ['compras', 'Compras', 'AP1·3'],
   ['transporte', 'Transporte y GPS', 'AP4–6'],
@@ -32,7 +33,7 @@ export type IdModulo = (typeof MODULOS)[number][0];
 /** Menú compacto: los módulos que comparten información se agrupan y quedan como pestañas.
  *  [id del grupo, nombre, [[módulo, nombre de la pestaña], …]]. El icono del grupo es el de su primer módulo. */
 export const GRUPOS: readonly (readonly [string, string, readonly (readonly [IdModulo, string])[]])[] = [
-  ['inicio', 'Inicio', [['tablero', 'Tablero'], ['flujograma', 'Flujograma y tiempos']]],
+  ['inicio', 'Inicio', [['tablero', 'Tablero'], ['comercial', 'Tablero comercial'], ['flujograma', 'Flujograma y tiempos']]],
   ['compra', 'Compras', [['indicadores', 'Mercado y margen'], ['compras', 'Ofertas y órdenes']]],
   ['recepcion', 'Transporte y recepción', [['transporte', 'Transporte y GPS'], ['recepcion', 'Recepción en planta'], ['laboratorio', 'Laboratorio']]],
   ['tanques', 'Tanques y producción', [['inventario', 'Tanques de planta'], ['barcaza', 'Barcaza Opita'], ['produccion', 'Balance de masa']]],
@@ -54,6 +55,8 @@ const VER: Record<IdModulo, Rol[]> = {
   // La transportadora es externa: solo entra a Transporte (sus viajes), no al tablero interno.
   tablero: ROLES.filter((r) => r !== 'transportadora'),
   flujograma: ROLES.filter((r) => r !== 'transportadora'),
+  // Producto en tanque, en tránsito y nominado: lo que comercial necesita para nominar sin llamar a planta.
+  comercial: ['comercial', 'despacho'],
   indicadores: ['comercial'],
   compras: ['comercial'],
   transporte: ['comercial', 'logistica', 'transportadora'],
@@ -74,7 +77,10 @@ export type Accion =
   | 'viaje'      // registrar el viaje de una mula con su tiquete de origen
   | 'porteria'   // registro de ingreso y salida de vehículos en portería
   | 'reproceso' // cerrar un reproceso de crudo
-  | 'novedad';  // reportar una novedad de un viaje en ruta (varado, desvío, retraso, documentos)
+  | 'novedad'   // reportar una novedad de un viaje en ruta (varado, desvío, retraso, documentos)
+  | 'documento' // registrar o renovar documentos de vehículos y conductores (SOAT, póliza, licencia…)
+  | 'transportadoras' // registrar transportadoras y crear sus usuarios
+  | 'nominacion'; // registrar y actualizar nominaciones de producto (tablero comercial)
 
 const ESCRIBIR: Record<Accion, Rol[]> = {
   parametros: ['comercial'],
@@ -92,6 +98,9 @@ const ESCRIBIR: Record<Accion, Rol[]> = {
   porteria: ['porteria', 'recepcion'],
   reproceso: ['laboratorio', 'produccion'],
   novedad: ['transportadora', 'logistica', 'comercial'],
+  documento: ['transportadora', 'logistica', 'comercial'],
+  transportadoras: ['logistica'],
+  nominacion: ['comercial'],
 };
 
 const TODO: Rol[] = ['admin', 'gerencia'];

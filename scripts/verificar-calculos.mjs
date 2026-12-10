@@ -143,4 +143,42 @@ ok('012: novedad solo con tipo conocido', malTipo);
 const cap = (await m3.execute('SELECT id, capacidad_nominal_bl c FROM tanques')).rows;
 ok('013: capacidad total de planta = 20.000 bl (2 × 8.000 + 5 × 800)', cap.reduce((a, r) => a + (r.c ?? 0), 0) === 20000
   && ['103', '104', '105', '111', '112'].every((id) => cap.find((r) => r.id === id)?.c === 800));
+
+// ---------- portal de transportadoras: usuario por empresa y documentos (014) ----------
+const u014 = (await m3.execute("SELECT u.transportadora, t.nombre FROM usuarios u JOIN transportadoras t ON t.id = u.transportadora WHERE u.id = 'demo-transportadora'")).rows[0];
+ok('014: la cuenta demo queda atada a su transportadora', u014?.nombre === 'Transportadora (demo)');
+let docDup = false;
+try { await m3.execute("INSERT INTO documentos_transporte (transportadora, tipo, sujeto, vence) SELECT transportadora, tipo, sujeto, vence FROM documentos_transporte LIMIT 1"); } catch { docDup = true; }
+let docMal = false;
+try { await m3.execute("INSERT INTO documentos_transporte (transportadora, tipo, sujeto, vence) SELECT id, 'pasaporte', 'AAA111', '2027-01-01' FROM transportadoras LIMIT 1"); } catch { docMal = true; }
+ok('014: un documento por tipo y sujeto, solo tipos conocidos', docDup && docMal);
+// ---------- nominaciones (015) ----------
+const n015 = (await m3.execute("SELECT COUNT(*) n FROM nominaciones WHERE ejemplo = 1")).rows[0].n;
+let nomMala = false;
+try { await m3.execute("INSERT INTO nominaciones (cliente, producto, cantidad_bl, desde, hasta) VALUES ('X', 'nafta', 10, '2027-01-05', '2027-01-01')"); } catch { nomMala = true; }
+ok('015: nominaciones de ejemplo y ventana que no termina antes de empezar', n015 === 2 && nomMala);
 m3.close();
+
+import { estadoDocumento, revisarDocumentosViaje, diasHasta } from '../lib/transporte.ts';
+ok('documento: vence hoy = por vencer; ayer = vencido; en 16 días = vigente',
+  estadoDocumento('2026-12-10', '2026-12-10') === 'por_vencer' && estadoDocumento('2026-12-09', '2026-12-10') === 'vencido'
+  && estadoDocumento('2026-12-26', '2026-12-10') === 'vigente' && estadoDocumento('2026-12-25', '2026-12-10') === 'por_vencer'
+  && diasHasta('2027-01-01', '2026-12-31') === 1);
+const docsV = [{ tipo: 'soat', sujeto: 'AAA111', vence: '2026-12-01' }, { tipo: 'licencia', sujeto: '123456', vence: '2027-06-01' }, { tipo: 'soat', sujeto: 'BBB222', vence: '2027-06-01' }];
+ok('viaje con SOAT vencido se rechaza; otro vehículo pasa', /SOAT de AAA111/.test(revisarDocumentosViaje(docsV, 'AAA111', null, '2026-12-10') ?? '')
+  && revisarDocumentosViaje(docsV, 'BBB222', '123456', '2026-12-10') === null);
+ok('viaje con licencia del conductor vencida se rechaza', /Licencia de conducción de 123456/.test(
+  revisarDocumentosViaje([{ tipo: 'licencia', sujeto: '123456', vence: '2026-11-30' }], 'BBB222', '123456', '2026-12-10') ?? ''));
+
+import { resumenComercial, toneladasABarriles, SIGUIENTE } from '../lib/comercial.ts';
+const rc = resumenComercial({ crudoTanqueBl: 5000, crudoTransitoGal: 22000, naftaTanqueBl: 2000, ifoTanqueBl: 3000, nominaciones: [
+  { producto: 'nafta', cantidad_bl: 1500, estado: 'confirmada' }, { producto: 'nafta', cantidad_bl: 700, estado: 'cumplida' },
+  { producto: 'ifo380', cantidad_bl: 4000, estado: 'nominada' }, { producto: 'ifo380', cantidad_bl: 100, estado: 'cancelada' }] });
+ok('comercial: crudo en tránsito 22.000 gal = 523,8 bl; nafta libre 500; IFO faltan 1.000',
+  Math.abs(rc[0].enTransito - 523.8095) < 1e-3 && rc[0].nominado === null && rc[1].libre === 500 && rc[2].libre === -1000);
+ok('comercial: 1.000 t de IFO con API 15 ≈ 6.518,6 bl (964,9 kg/m³)', Math.abs(toneladasABarriles(1000, 15) - 6518.58) < 0.1);
+ok('nominación: cumplida o cancelada no cambia más', SIGUIENTE.cumplida.length === 0 && SIGUIENTE.cancelada.length === 0 && SIGUIENTE.nominada.includes('confirmada'));
+ok('tablero comercial: comercial y gerencia lo ven y nominan; transportadora no', puedeVer('comercial', 'comercial') && puedeVer('gerencia', 'comercial')
+  && puedeEscribir('comercial', 'nominacion') && !puedeVer('transportadora', 'comercial') && !puedeEscribir('despacho', 'nominacion'));
+ok('documentos: transportadora y logística los registran; solo logística crea empresas', puedeEscribir('transportadora', 'documento')
+  && puedeEscribir('logistica', 'transportadoras') && !puedeEscribir('transportadora', 'transportadoras') && !puedeEscribir('comercial', 'transportadoras'));

@@ -58,3 +58,10 @@ export const ultimasMediciones = () =>
 export const medicionesDe = (tanque: string, limite = 30) =>
   consultar<Medicion>(
     `SELECT * FROM mediciones_tanque WHERE tanque = ? ORDER BY fecha DESC, COALESCE(turno, '') DESC, id DESC LIMIT ?`, [tanque, limite]);
+
+/** Qué tanques ya tienen medición en cada turno de un día (06:00 y 18:00). */
+export const turnosDelDia = (fecha: string) =>
+  consultar<{ tanque: string; turno: string }>(
+    'SELECT DISTINCT tanque, turno FROM mediciones_tanque WHERE fecha = ? AND turno IS NOT NULL', [fecha]);
+
+export const TURNOS = ['06:00', '18:00'] as const;

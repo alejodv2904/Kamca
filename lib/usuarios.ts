@@ -6,16 +6,24 @@ import { consultarUna } from './db';
 import { COOKIE_SESION, verificarToken } from './sesion';
 import { inicioDe, puedeEscribir, puedeVer, type Accion, type IdModulo, type Rol } from './roles';
 
-export type Usuario = { id: string; correo: string; nombre: string; rol: Rol };
+/** `transportadora`: la empresa a la que pertenece un usuario externo (null para los internos). */
+export type Usuario = { id: string; correo: string; nombre: string; rol: Rol; transportadora: { id: number; nombre: string } | null };
 
 /** El usuario de la petición, comprobado contra la base (no solo contra la cookie). */
 export const usuarioActual = cache(async (): Promise<Usuario | null> => {
   const sesion = await verificarToken((await cookies()).get(COOKIE_SESION)?.value);
   if (!sesion) return null;
-  const u = await consultarUna<Usuario & { activo: number }>(
-    'SELECT id, correo, nombre, rol, activo FROM usuarios WHERE id = ?', [sesion.id]
+  const u = await consultarUna<Omit<Usuario, 'transportadora'> & { activo: number; tr_id: number | null; tr_nombre: string | null; tr_activo: number | null }>(
+    `SELECT u.id, u.correo, u.nombre, u.rol, u.activo, t.id AS tr_id, t.nombre AS tr_nombre, t.activo AS tr_activo
+       FROM usuarios u LEFT JOIN transportadoras t ON t.id = u.transportadora WHERE u.id = ?`, [sesion.id]
   );
-  return u && u.activo ? { id: u.id, correo: u.correo, nombre: u.nombre, rol: u.rol } : null;
+  if (!u || !u.activo) return null;
+  // Un usuario externo sin empresa activa no entra: su empresa pudo darse de baja.
+  if (u.rol === 'transportadora' && (!u.tr_id || !u.tr_activo)) return null;
+  return {
+    id: u.id, correo: u.correo, nombre: u.nombre, rol: u.rol,
+    transportadora: u.tr_id && u.tr_nombre ? { id: u.tr_id, nombre: u.tr_nombre } : null,
+  };
 });
 
 /** Para páginas: sin sesión va al ingreso; sin permiso sobre el módulo, a la pantalla de entrada de su rol. */

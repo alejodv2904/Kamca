@@ -26,15 +26,15 @@ Comprobar el cálculo contra las cifras del prototipo: `npm run verificar`.
 | Rol | Entra a | Escribe |
 |---|---|---|
 | admin, gerencia | todo | todo (solo ellos aprueban órdenes de compra) |
-| comercial | tablero, indicadores, compras, transporte, despacho, documentos | parámetros de compra, enviar OC a aprobación, programar transporte, registrar viajes |
-| logistica | transporte, recepción | programar transporte, registrar viajes de mulas |
+| comercial | tablero, tablero comercial, indicadores, compras, transporte, despacho, documentos | parámetros de compra, enviar OC a aprobación, programar transporte, registrar viajes, nominaciones |
+| logistica | transporte, recepción | programar transporte, registrar viajes de mulas, transportadoras y sus usuarios, documentos de vehículos |
 | recepcion | recepción, laboratorio, inventario | cerrar recepciones |
 | laboratorio | recepción, laboratorio, inventario, producción, despacho | guardar análisis, muestras de crudo y sus resultados, cerrar reprocesos |
 | produccion | laboratorio, inventario, producción, barcaza | guardar balances, API de tanques, medición de turno, cerrar reprocesos |
-| despacho | despacho, barcaza, documentos | generar documentos de despacho |
+| despacho | despacho, barcaza, documentos, tablero comercial (solo mira) | generar documentos de despacho |
 | operador | laboratorio, inventario, producción, barcaza (solo mira laboratorio y producción) | medición de turno de tanques (6:00 y 18:00) |
 | porteria | recepción, despacho (solo mira) | registrar la llegada de las mulas (`porteria`, también recepción) |
-| transportadora | solo Transporte, y solo sus viajes (sin resultados de laboratorio ni recepción) | registrar viajes con manifiesto, reportar novedades en ruta |
+| transportadora | solo Transporte, y solo los viajes y documentos de su empresa (sin resultados de laboratorio ni recepción) | registrar viajes con manifiesto, reportar novedades en ruta, registrar documentos |
 
 Todos los roles internos ven Tablero y Flujograma; la transportadora (externa) entra directo a Transporte (`inicioDe` en `lib/roles.ts`). El permiso se exige en el servidor, en cada
 página (`exigirModulo`) y en cada acción (`exigirEscritura`); ocultar el menú es
@@ -47,6 +47,8 @@ solo cortesía. La tabla está en `lib/roles.ts`.
 - `lib/laboratorio.ts` — crudo: criterios (flash point 60–90 °C inclusive; agua y densidad sin límite hasta que Kamca lo dé) y `evaluarMuestra` (conforme → tanque 101, si no → 102 y reproceso). Puro. `app/(app)/laboratorio/acciones.ts` trae `tomarMuestra` → `registrarResultado` → `cerrarReproceso`; `lib/laboratorio-datos.ts` lee muestras y reprocesos.
 - `lib/balance.ts` y `lib/cadena-datos.ts` — cadena del crudo (KAM-13): orden de compra → viaje de la mula (`transporte/acciones.ts`: `registrarViaje`, `registrarLlegada`) → muestra del viaje → recepción (el tanque 101/102 lo fija el laboratorio, aunque el resultado llegue después) → inventario → balance automático del día, de 06:00 a 06:00 (`produccion/acciones.ts`: `guardarBalanceAutomatico`). Las transferencias a la barcaza aún no se registran: el balance lo avisa.
 - `lib/transporte.ts` — manifiesto de carga y novedades en ruta (KAM-15, de la visita a planta del 10-DIC-2026). Puro. `revisarManifiesto` rechaza el viaje si el destino no es la planta KAMCA en Mamonal («lo que no viene para acá no se carga»); un manifiesto no se repite por transportadora. `transporte/acciones.ts`: `registrarViaje` (con transportadora, manifiesto, origen y destino) y `registrarNovedad` (varado, desvío, retraso, documentos vencidos, otra; la transportadora solo sobre sus viajes). El Tablero muestra el crudo en camino con sus novedades y el inventario de la última medición de turno.
+- Portal de transportadoras (`014`): cada empresa está en `transportadoras` y cada usuario externo queda atado a la suya (`usuarios.transportadora`); todos los usuarios de una empresa ven sus viajes y documentos. Logística (y gerencia/admin) registra empresas, crea usuarios con una clave al azar que se muestra una vez, la renueva o desactiva el usuario (`Empresas.tsx`). `documentos_transporte`: SOAT, técnico-mecánica y póliza por placa; licencia y curso de mercancías peligrosas por cédula. `lib/transporte.ts`: `estadoDocumento` (vencido, por vencer a 15 días, vigente) y `revisarDocumentosViaje`: un viaje con un documento vencido del vehículo o del conductor no se carga. Los avisos salen en Transporte y en el Tablero.
+- `lib/comercial.ts`, `app/(app)/comercial/` — tablero comercial: producto en tanque (última medición de turno; IFO 380 de la barcaza convertido de t a bl con su API), en tránsito (viajes con manifiesto en ruta) y nominado (`015`, `nominaciones`: nominada → confirmada → cumplida o cancelada). Libre para nominar = en tanque − nominado pendiente.
 - `lib/despacho.ts` — campos de la plantilla de cargue, validación y revisión (alertas que bloquean la emisión). Lo usan el formulario, el servidor, la ficha y el PDF.
 - `lib/pdf-despacho.ts` — remisión, guía y certificado de calidad en un solo PDF (`/despacho/<id>/pdf`, con `pdf-lib`). Sin emitir o con alertas sale marcado «BORRADOR».
 - `lib/db.ts`, `db/migraciones/` — acceso y esquema. `002_semilla.sql` trae las filas del prototipo; `007`–`009` traen los tanques reales (capacidades nominales en `013`: 2 × 8.000 + 5 × 800 = 20.000 bl, de la visita), sus tablas de aforo (generadas del Excel con `scripts/aforo-desde-excel.py`) y las mediciones del 09-DIC; `ejemplo = 1` las marca como de muestra y el despacho del 30/09 a QUIMSAM es el único dato real.
@@ -77,7 +79,10 @@ Estructura de aplicación de escritorio (`components/Shell.tsx`):
 | Registrar llegada | Recepción · «Portería» | portería, recepción |
 | Recepción de la mula (asistente 3.1–3.11) | Recepción | recepción |
 | Tomar muestra · resultado · cerrar reproceso | Laboratorio | laboratorio (cerrar: también producción) |
-| Medición de turno (06:00 / 18:00) | Inventario | operador, producción |
+| Medición de turno (06:00 / 18:00) | Inventario (con el estado de hoy por tanque y turno) | operador, producción |
+| Documentos de vehículos y conductores | Transporte | transportadora, logística, comercial |
+| Transportadoras y usuarios | Transporte | logística |
+| Nominaciones | Tablero comercial | comercial |
 | Balance del día | Producción | producción |
 
 ## Integraciones pendientes (dónde se conectan)
@@ -95,6 +100,17 @@ Faltan los accesos de cada sistema externo; la plataforma ya tiene el punto dond
 rayitas, Inicio en una pantalla, módulos unificados, Proveedores con solicitudes
 de ingreso y Configuración. Se abre con doble clic. `prototipo/CAMBIOS.md`
 explica cómo pasarla a esta app.
+
+## Pasar a la base real
+
+La demo en Vercel usa una base temporal (`/tmp` de cada instancia: lo guardado se pierde). Para la base real:
+
+1. Cree la base en Turso: `turso db create kamca`, y saque la URL (`turso db show kamca --url`) y un token (`turso db tokens create kamca`).
+2. Pruébela desde su equipo, con las dos variables:
+   `KAMCA_DB_URL=libsql://… KAMCA_DB_TOKEN=… npm run probar-base`. Aplica las migraciones, revisa tablas, tanques y aforo, escribe una fila de prueba y la deshace, y avisa lo que falta.
+3. Con las mismas variables, `npm run crear-admin` (y `npm run crear-usuario -- <rol>` para cada persona).
+4. En Vercel: `KAMCA_DB_URL`, `KAMCA_DB_TOKEN`, `SESSION_SECRET` y `KAMCA_ACCESO_DIRECTO=0` (sin esto cualquiera entra sin clave). Vuelva a desplegar.
+5. Vuelva a correr `npm run probar-base`: debe decir «Base lista».
 
 ## Demo en Vercel
 

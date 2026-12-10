@@ -2,9 +2,10 @@ import Link from 'next/link';
 import { Alerta, Aps, Ir, Cabecera, Plegable, Recorte, Seccion, Ejemplo, Pill, PorConectar, Real, type Severidad } from '@/components/ui';
 import { BotonSupuestos } from '@/components/Shell';
 import { CLASE_DECISION, calc, conciliar, fmt, fmtS } from '@/lib/calculos';
-import { crudoEnCamino } from '@/lib/cadena-datos';
+import { crudoEnCamino, documentosTransporte } from '@/lib/cadena-datos';
 import { parametrosCompra, tanquesBarcaza, ultimoDespacho } from '@/lib/datos';
-import { tanques as tanquesPlanta, ultimasMediciones } from '@/lib/inventario-datos';
+import { tanques as tanquesPlanta, TURNOS, turnosDelDia, ultimasMediciones } from '@/lib/inventario-datos';
+import { estadoDocumento } from '@/lib/transporte';
 import { exigirModulo } from '@/lib/usuarios';
 
 export const metadata = { title: 'Tablero · KAMCA' };
@@ -42,9 +43,16 @@ const KPIS: [React.ReactNode, React.ReactNode, string][] = [
 export default async function Tablero({ searchParams }: { searchParams: Promise<{ 'sin-permiso'?: string }> }) {
   await exigirModulo('tablero');
   const sinPermiso = (await searchParams)['sin-permiso'];
-  const [p, tanques, desp, mediciones, tPlanta, camino] = await Promise.all([
-    parametrosCompra(), tanquesBarcaza(), ultimoDespacho(), ultimasMediciones(), tanquesPlanta(), crudoEnCamino(),
+  const hoy = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' });
+  const [p, tanques, desp, mediciones, tPlanta, camino, deHoy, docs] = await Promise.all([
+    parametrosCompra(), tanquesBarcaza(), ultimoDespacho(), ultimasMediciones(), tanquesPlanta(), crudoEnCamino(), turnosDelDia(hoy), documentosTransporte(),
   ]);
+  // Medición de turno de hoy (06:00 y 18:00) sobre los tanques que se miden.
+  const aMedir = tPlanta.filter((t) => t.activo && t.altura_max_mm != null).map((t) => t.id);
+  const turnoHoy = TURNOS.map((tu) => ({ tu, n: aMedir.filter((id) => deHoy.some((x) => x.tanque === id && x.turno === tu)).length }));
+  // Documentos de transportadoras vencidos o por vencer.
+  const docsVencidos = docs.filter((d) => estadoDocumento(d.vence, hoy) === 'vencido').length;
+  const docsPorVencer = docs.filter((d) => estadoDocumento(d.vence, hoy) === 'por_vencer').length;
   // Inventario de planta: la medición vigente de cada tanque activo (la misma que ve Inventario),
   // para que gerencia y comercial lo consulten sin llamar a planta ni esperar el pantallazo.
   const activos = new Map(tPlanta.filter((t) => t.activo).map((t) => [t.id, t.rol_planta]));
@@ -110,6 +118,7 @@ export default async function Tablero({ searchParams }: { searchParams: Promise<
               <div className="v">{fmt(tonTotal, 1)} <small>t</small></div>
               <div className="s">{fmt(tonCrudo, 1)} t de crudo · {vigentes.length} tanques medidos · última medición {ultimaMed}</div>
               {capPlanta > 0 && <div className="s">{fmt(blPlanta, 0)} bl de {fmt(capPlanta, 0)} bl de capacidad ({fmt((blPlanta / capPlanta) * 100, 0)} %)</div>}
+              <div className="s">Turno de hoy: {turnoHoy.map((x) => `${x.tu} ${x.n}/${aMedir.length}`).join(' · ')}</div>
             </>
           ) : <div className="s">Sin mediciones de turno registradas.</div>}
         </div>
@@ -118,7 +127,11 @@ export default async function Tablero({ searchParams }: { searchParams: Promise<
           <div className="k">Crudo en camino <Aps list={['AP6']} /></div>
           <div className="v">{camino.viajes} <small>{camino.viajes === 1 ? 'mula' : 'mulas'}</small></div>
           <div className="s">{fmt(camino.galones ?? 0, 0)} gal de tiquete con manifiesto hacia planta · posición GPS <span className="pc">[por conectar]</span></div>
-          {camino.con_novedad > 0 && <div><Pill tono="warn">{camino.con_novedad} con novedad en ruta</Pill></div>}
+          {(camino.con_novedad > 0 || docsVencidos > 0 || docsPorVencer > 0) && <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+            {camino.con_novedad > 0 && <Pill tono="warn">{camino.con_novedad} con novedad en ruta</Pill>}
+            {docsVencidos > 0 && <Pill tono="alert">{docsVencidos} documento{docsVencidos === 1 ? '' : 's'} vencido{docsVencidos === 1 ? '' : 's'}</Pill>}
+            {docsPorVencer > 0 && <Pill tono="warn">{docsPorVencer} por vencer</Pill>}
+          </div>}
         </div>
       </div>
 

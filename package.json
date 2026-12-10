@@ -8,6 +8,7 @@
     "build": "next build",
     "start": "next start",
     "migrar": "node scripts/migrar.mjs",
+    "probar-base": "node scripts/probar-base.mjs",
     "crear-admin": "node scripts/crear-usuario.mjs admin",
     "crear-usuario": "node scripts/crear-usuario.mjs",
     "verificar": "node scripts/verificar-calculos.mjs"
