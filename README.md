@@ -34,8 +34,9 @@ Comprobar el cálculo contra las cifras del prototipo: `npm run verificar`.
 | despacho | despacho, barcaza, documentos | generar documentos de despacho |
 | operador | laboratorio, inventario, producción, barcaza (solo mira laboratorio y producción) | medición de turno de tanques (6:00 y 18:00) |
 | porteria | recepción, despacho (solo mira) | registrar la llegada de las mulas (`porteria`, también recepción) |
+| transportadora | solo Transporte, y solo sus viajes (sin resultados de laboratorio ni recepción) | registrar viajes con manifiesto, reportar novedades en ruta |
 
-Todos ven Tablero y Flujograma. El permiso se exige en el servidor, en cada
+Todos los roles internos ven Tablero y Flujograma; la transportadora (externa) entra directo a Transporte (`inicioDe` en `lib/roles.ts`). El permiso se exige en el servidor, en cada
 página (`exigirModulo`) y en cada acción (`exigirEscritura`); ocultar el menú es
 solo cortesía. La tabla está en `lib/roles.ts`.
 
@@ -45,6 +46,7 @@ solo cortesía. La tabla está en `lib/roles.ts`.
 - `lib/inventario.ts` — inventario de tanques: aforo (mm→bbl), VCF (ASTM D1250), barriles brutos y netos a 60 °F y toneladas, con el redondeo del Excel de Kamca. Puro. `lib/inventario-datos.ts` lee tanques, aforo y mediciones; `app/(app)/inventario/acciones.ts` trae `previsualizarMedicion` y `guardarMedicion` (permiso `medicion`, validan y calculan en el servidor).
 - `lib/laboratorio.ts` — crudo: criterios (flash point 60–90 °C inclusive; agua y densidad sin límite hasta que Kamca lo dé) y `evaluarMuestra` (conforme → tanque 101, si no → 102 y reproceso). Puro. `app/(app)/laboratorio/acciones.ts` trae `tomarMuestra` → `registrarResultado` → `cerrarReproceso`; `lib/laboratorio-datos.ts` lee muestras y reprocesos.
 - `lib/balance.ts` y `lib/cadena-datos.ts` — cadena del crudo (KAM-13): orden de compra → viaje de la mula (`transporte/acciones.ts`: `registrarViaje`, `registrarLlegada`) → muestra del viaje → recepción (el tanque 101/102 lo fija el laboratorio, aunque el resultado llegue después) → inventario → balance automático del día, de 06:00 a 06:00 (`produccion/acciones.ts`: `guardarBalanceAutomatico`). Las transferencias a la barcaza aún no se registran: el balance lo avisa.
+- `lib/transporte.ts` — manifiesto de carga y novedades en ruta (KAM-15, de la visita a planta del 10-DIC-2026). Puro. `revisarManifiesto` rechaza el viaje si el destino no es la planta KAMCA en Mamonal («lo que no viene para acá no se carga»); un manifiesto no se repite por transportadora. `transporte/acciones.ts`: `registrarViaje` (con transportadora, manifiesto, origen y destino) y `registrarNovedad` (varado, desvío, retraso, documentos vencidos, otra; la transportadora solo sobre sus viajes). El Tablero muestra el crudo en camino con sus novedades y el inventario de la última medición de turno.
 - `lib/despacho.ts` — campos de la plantilla de cargue, validación y revisión (alertas que bloquean la emisión). Lo usan el formulario, el servidor, la ficha y el PDF.
 - `lib/pdf-despacho.ts` — remisión, guía y certificado de calidad en un solo PDF (`/despacho/<id>/pdf`, con `pdf-lib`). Sin emitir o con alertas sale marcado «BORRADOR».
 - `lib/db.ts`, `db/migraciones/` — acceso y esquema. `002_semilla.sql` trae las filas del prototipo; `007`–`009` traen los tanques reales, sus tablas de aforo (generadas del Excel con `scripts/aforo-desde-excel.py`) y las mediciones del 09-DIC; `ejemplo = 1` las marca como de muestra y el despacho del 30/09 a QUIMSAM es el único dato real.
@@ -70,7 +72,8 @@ Estructura de aplicación de escritorio (`components/Shell.tsx`):
 
 | Pantalla | Dónde | Quién escribe |
 |---|---|---|
-| Registrar viaje (tiquete de origen) | Transporte | logística, comercial |
+| Registrar viaje (manifiesto y tiquete de origen) | Transporte | transportadora, logística, comercial |
+| Reportar novedad en ruta | Transporte | transportadora, logística, comercial |
 | Registrar llegada | Recepción · «Portería» | portería, recepción |
 | Recepción de la mula (asistente 3.1–3.11) | Recepción | recepción |
 | Tomar muestra · resultado · cerrar reproceso | Laboratorio | laboratorio (cerrar: también producción) |
@@ -109,7 +112,7 @@ explica cómo pasarla a esta app.
 
 ## Lo que sigue siendo del prototipo
 
-Indicadores de mercado (Brent, WTI, TRM), mulas en ruta y
-mapa son datos de ejemplo; GPS, báscula, SICOM y factura DIAN
+Indicadores de mercado (Brent, WTI, TRM), la posición GPS de las mulas en ruta y el
+mapa son datos de ejemplo (los viajes con manifiesto y sus novedades sí son reales); GPS, báscula, SICOM y factura DIAN
 siguen «por conectar». El flujograma es el trazado SVG original
 (`lib/flujograma.ts`).

@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation';
 import { cache } from 'react';
 import { consultarUna } from './db';
 import { COOKIE_SESION, verificarToken } from './sesion';
-import { puedeEscribir, puedeVer, type Accion, type IdModulo, type Rol } from './roles';
+import { inicioDe, puedeEscribir, puedeVer, type Accion, type IdModulo, type Rol } from './roles';
 
 export type Usuario = { id: string; correo: string; nombre: string; rol: Rol };
 
@@ -18,11 +18,11 @@ export const usuarioActual = cache(async (): Promise<Usuario | null> => {
   return u && u.activo ? { id: u.id, correo: u.correo, nombre: u.nombre, rol: u.rol } : null;
 });
 
-/** Para páginas: sin sesión va al ingreso; sin permiso sobre el módulo, al tablero. */
+/** Para páginas: sin sesión va al ingreso; sin permiso sobre el módulo, a la pantalla de entrada de su rol. */
 export async function exigirModulo(modulo: IdModulo): Promise<Usuario> {
   const u = await usuarioActual();
   if (!u) redirect('/login');
-  if (!puedeVer(u.rol, modulo)) redirect('/tablero?sin-permiso=' + modulo);
+  if (!puedeVer(u.rol, modulo)) redirect(inicioDe(u.rol) + '?sin-permiso=' + modulo);
   return u;
 }
 

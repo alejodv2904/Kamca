@@ -8,13 +8,19 @@ ok('despacho 30/09 ≈ −0,24 %', fmt(c.dif, 2) === '−0,24');
 ok('merma 0,1 % ≈ US$ 22,80', fmt(calc(PARAMETROS_EJEMPLO).merma, 2) === '22,80' || console.log(fmt(calc(PARAMETROS_EJEMPLO).merma, 2)));
 
 // ---------- permisos por rol (KAM-14) ----------
-import { puedeVer, puedeEscribir, ROLES, MODULOS } from '../lib/roles.ts';
+import { puedeVer, puedeEscribir, ROLES, MODULOS, inicioDe } from '../lib/roles.ts';
 ok('roles operador y porteria existen', ROLES.includes('operador') && ROLES.includes('porteria'));
 ok('operador mide tanques, no guarda análisis ni balances', puedeEscribir('operador', 'medicion') && !puedeEscribir('operador', 'laboratorio') && !puedeEscribir('operador', 'balance'));
 ok('operador ve inventario y laboratorio, no compras ni despacho', puedeVer('operador', 'inventario') && puedeVer('operador', 'laboratorio') && !puedeVer('operador', 'compras') && !puedeVer('operador', 'despacho'));
 ok('porteria registra vehículos, no genera documentos de despacho', puedeEscribir('porteria', 'porteria') && !puedeEscribir('porteria', 'despacho') && !puedeEscribir('porteria', 'recepcion'));
 ok('porteria ve recepción y despacho, no inventario ni laboratorio', puedeVer('porteria', 'recepcion') && puedeVer('porteria', 'despacho') && !puedeVer('porteria', 'inventario') && !puedeVer('porteria', 'laboratorio'));
-ok('todos ven tablero y flujograma', ROLES.every((r) => puedeVer(r, 'tablero') && puedeVer(r, 'flujograma')));
+ok('todos los roles internos ven tablero y flujograma', ROLES.filter((r) => r !== 'transportadora').every((r) => puedeVer(r, 'tablero') && puedeVer(r, 'flujograma')));
+// ---------- transportadoras (KAM-15, visita a planta 10-DIC) ----------
+ok('transportadora: solo Transporte; registra viajes y novedades', ROLES.includes('transportadora')
+  && MODULOS.filter((m) => puedeVer('transportadora', m[0])).map((m) => m[0]).join() === 'transporte'
+  && puedeEscribir('transportadora', 'viaje') && puedeEscribir('transportadora', 'novedad')
+  && !puedeEscribir('transportadora', 'porteria') && !puedeEscribir('transportadora', 'recepcion'));
+ok('transportadora entra por Transporte; los internos por Tablero', inicioDe('transportadora') === '/transporte' && inicioDe('operador') === '/tablero');
 ok('solo gerencia/admin aprueban OC y reinician la demo', ROLES.filter((r) => puedeEscribir(r, 'oc_aprobar') || puedeEscribir(r, 'demo_reiniciar')).join() === 'admin,gerencia');
 ok('cada módulo lo ve algún rol', MODULOS.every((m) => ROLES.some((r) => puedeVer(r, m[0]))));
 
@@ -113,3 +119,25 @@ let ocMala = false;
 try { await mem2.execute("INSERT INTO viajes (oc, placa, galones_origen, api_origen) VALUES ('OC-no-existe', 'AAA111', 1, 1)"); } catch { ocMala = true; }
 ok('011: una sola recepción por viaje y el viaje exige OC existente', dupl && ocMala);
 mem2.close();
+
+// ---------- manifiesto de carga (KAM-15) ----------
+import { revisarManifiesto, DESTINO_PLANTA, esTipoNovedad } from '../lib/transporte.ts';
+ok('manifiesto hacia la planta se acepta', revisarManifiesto({ manifiesto: 'MC-102345', origen: 'Campo Rubiales', destino: DESTINO_PLANTA }) === null);
+ok('manifiesto con otro destino se rechaza', /no tiene como destino la planta/.test(revisarManifiesto({ manifiesto: 'MC-1', origen: 'Campo Rubiales', destino: 'Otro destino' }) ?? ''));
+ok('manifiesto sin número o sin origen se rechaza', revisarManifiesto({ manifiesto: '#', origen: 'Campo', destino: DESTINO_PLANTA }) !== null
+  && revisarManifiesto({ manifiesto: 'MC-1', origen: '', destino: DESTINO_PLANTA }) !== null);
+ok('tipos de novedad', esTipoNovedad('varado') && esTipoNovedad('documentos') && !esTipoNovedad('toString') && !esTipoNovedad('x'));
+const m3 = createClient({ url: ':memory:' });
+for (const f of readdirSync('db/migraciones').filter((x) => x.endsWith('.sql')).sort()) {
+  await m3.executeMultiple(readFileSync(`db/migraciones/${f}`, 'utf8'));
+}
+const u012 = (await m3.execute("SELECT rol FROM usuarios WHERE id = 'demo-transportadora'")).rows[0];
+ok('012: cuenta demo de transportadora', u012?.rol === 'transportadora');
+await m3.execute("INSERT INTO viajes (oc, placa, galones_origen, api_origen, transportadora, manifiesto, origen_carga, destino_carga) SELECT id, 'AAA111', 9000, 20, 'TR1', 'M-1', 'Campo', 'x' FROM ordenes_compra LIMIT 1");
+let dup = false;
+try { await m3.execute("INSERT INTO viajes (oc, placa, galones_origen, api_origen, transportadora, manifiesto) SELECT id, 'BBB222', 9000, 20, 'TR1', 'M-1' FROM ordenes_compra LIMIT 1"); } catch { dup = true; }
+ok('012: un manifiesto no se repite por transportadora', dup);
+let malTipo = false;
+try { await m3.execute("INSERT INTO novedades_viaje (viaje, tipo) SELECT id, 'fiesta' FROM viajes LIMIT 1"); } catch { malTipo = true; }
+ok('012: novedad solo con tipo conocido', malTipo);
+m3.close();

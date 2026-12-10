@@ -2,14 +2,14 @@
 
 export const ROLES = [
   'admin', 'gerencia', 'comercial', 'logistica', 'recepcion', 'laboratorio', 'produccion', 'despacho',
-  'operador', 'porteria',
+  'operador', 'porteria', 'transportadora',
 ] as const;
 export type Rol = (typeof ROLES)[number];
 
 export const ETIQUETA_ROL: Record<Rol, string> = {
   admin: 'Administrador', gerencia: 'Gerencia', comercial: 'Comercial', logistica: 'Logística',
   recepcion: 'Recepción', laboratorio: 'Laboratorio', produccion: 'Producción', despacho: 'Despacho',
-  operador: 'Operador', porteria: 'Portería',
+  operador: 'Operador', porteria: 'Portería', transportadora: 'Transportadora',
 };
 
 /** Módulos de la plataforma, en el orden del menú: [ruta, nombre, puntos de automatización]. */
@@ -51,11 +51,12 @@ export function gruposDe(rol: string): GrupoMenu[] {
 
 /** Quién puede ENTRAR a cada módulo (admin y gerencia entran a todos). */
 const VER: Record<IdModulo, Rol[]> = {
-  tablero: [...ROLES],
-  flujograma: [...ROLES],
+  // La transportadora es externa: solo entra a Transporte (sus viajes), no al tablero interno.
+  tablero: ROLES.filter((r) => r !== 'transportadora'),
+  flujograma: ROLES.filter((r) => r !== 'transportadora'),
   indicadores: ['comercial'],
   compras: ['comercial'],
-  transporte: ['comercial', 'logistica'],
+  transporte: ['comercial', 'logistica', 'transportadora'],
   recepcion: ['recepcion', 'laboratorio', 'logistica', 'porteria'],
   laboratorio: ['laboratorio', 'recepcion', 'produccion', 'operador'],
   inventario: ['recepcion', 'produccion', 'laboratorio', 'operador'],
@@ -72,7 +73,8 @@ export type Accion =
   | 'medicion'   // nivel de tanques en la medición de turno (6:00 y 18:00)
   | 'viaje'      // registrar el viaje de una mula con su tiquete de origen
   | 'porteria'   // registro de ingreso y salida de vehículos en portería
-  | 'reproceso'; // cerrar un reproceso de crudo
+  | 'reproceso' // cerrar un reproceso de crudo
+  | 'novedad';  // reportar una novedad de un viaje en ruta (varado, desvío, retraso, documentos)
 
 const ESCRIBIR: Record<Accion, Rol[]> = {
   parametros: ['comercial'],
@@ -86,9 +88,10 @@ const ESCRIBIR: Record<Accion, Rol[]> = {
   barcaza: ['produccion'],
   demo_reiniciar: [], // solo gerencia / admin, y solo con la demo activa
   medicion: ['operador', 'produccion'],
-  viaje: ['logistica', 'comercial'],
+  viaje: ['logistica', 'comercial', 'transportadora'],
   porteria: ['porteria', 'recepcion'],
   reproceso: ['laboratorio', 'produccion'],
+  novedad: ['transportadora', 'logistica', 'comercial'],
 };
 
 const TODO: Rol[] = ['admin', 'gerencia'];
@@ -100,3 +103,6 @@ export const puedeEscribir = (rol: string, a: Accion) =>
   TODO.includes(rol as Rol) || ESCRIBIR[a].includes(rol as Rol);
 
 export const modulosDe = (rol: string) => MODULOS.filter((m) => puedeVer(rol, m[0]));
+
+/** Pantalla de entrada del rol: el primer módulo que puede ver (Tablero para todos los internos). */
+export const inicioDe = (rol: string) => '/' + (modulosDe(rol)[0]?.[0] ?? 'tablero');

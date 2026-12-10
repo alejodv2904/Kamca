@@ -4,7 +4,9 @@ import { fmt, fmtFecha } from '@/lib/calculos';
 import { mulas, ordenesCompra, type Mula } from '@/lib/datos';
 import { puedeEscribir } from '@/lib/roles';
 import { exigirModulo } from '@/lib/usuarios';
+import { TIPOS_NOVEDAD, type TipoNovedad } from '@/lib/transporte';
 import NuevoViaje from './NuevoViaje';
+import Novedad from './Novedad';
 
 export const metadata = { title: 'Transporte y GPS · KAMCA' };
 
@@ -50,35 +52,46 @@ function Mapa({ lista }: { lista: Mula[] }) {
 
 export default async function Transporte() {
   const u = await exigirModulo('transporte');
-  const [lista, viajes, ocs] = await Promise.all([mulas(), viajesReales(), ordenesCompra()]);
+  // La transportadora es externa: ve y reporta solo sus viajes, sin los resultados internos de planta.
+  const externa = u.rol === 'transportadora';
+  const [lista, viajes, ocs] = await Promise.all([mulas(), viajesReales(30, externa ? u.id : undefined), ordenesCompra()]);
+  const enRuta = viajes.filter((v) => v.estado === 'en_ruta');
   return (
     <section className="mod">
       <Cabecera eyebrow="Transporte" titulo="Transporte y GPS" aps={['AP4', 'AP5', 'AP6']}>
         Mulas en tránsito desde los pozos hacia Mamonal, con ETA y alertas de geocerca. Hoy el seguimiento es por llamadas (~2 h/día); con la integración GPS bastan 0,5 h/día.
       </Cabecera>
-      <Nota>Todas las mulas, rutas y alertas de esta pantalla son <b>ejemplo</b>. El dato real de mulas en ruta queda <PorConectar /> a la API del GPS del transportador.</Nota>
-      {puedeEscribir(u.rol, 'viaje') && <NuevoViaje ordenes={ocs.filter((o) => o.estado === 3).map((o) => o.id)} />}
+      {externa
+        ? <Nota>Registre aquí cada viaje con su manifiesto. Solo se aceptan los vehículos con destino a la planta KAMCA en Mamonal. Reporte en la misma pantalla cualquier novedad en ruta.</Nota>
+        : <Nota>Las mulas en ruta, el mapa y las alertas de geocerca son <b>ejemplo</b> hasta conectar la API del GPS del transportador <PorConectar />. Los viajes registrados con manifiesto y sus novedades son datos reales.</Nota>}
+      {puedeEscribir(u.rol, 'viaje') && <NuevoViaje ordenes={ocs.filter((o) => o.estado === 3).map((o) => o.id)} transportadora={externa ? u.nombre : undefined} />}
+      {puedeEscribir(u.rol, 'novedad') && <Novedad viajes={enRuta.map((v) => ({ id: v.id, placa: v.placa, manifiesto: v.manifiesto }))} />}
       <div className="panel">
-        <div className="panel-h"><h2>Viajes de crudo</h2><p>Orden de compra → mula → llegada → laboratorio → recepción → tanque</p></div>
+        <div className="panel-h"><h2>{externa ? 'Sus viajes' : 'Viajes de crudo'}</h2><p>{externa ? 'Manifiesto → ruta → llegada a planta' : 'Manifiesto → mula → llegada → laboratorio → recepción → tanque'}</p></div>
         {viajes.length === 0 ? <p className="small muted">Todavía no hay viajes registrados. Se registran desde una orden de compra con el transporte programado.</p> : (
           <div className="tbl"><table>
-            <thead><tr><th>Viaje</th><th>OC</th><th>Placa</th><th className="r">Tiquete</th><th>Llegada</th><th>Laboratorio</th><th>Recepción</th><th>Tanque</th></tr></thead>
+            <thead><tr><th>Viaje</th><th>OC</th><th>Placa</th><th>Transportadora · manifiesto</th><th>Origen</th><th className="r">Tiquete</th><th>Llegada</th><th>Novedad</th>{!externa && <><th>Laboratorio</th><th>Recepción</th><th>Tanque</th></>}</tr></thead>
             <tbody>
               {viajes.map((v) => (
                 <tr key={v.id}>
                   <td className="mono">{v.id}</td><td className="mono">{v.oc}</td><td className="mono">{v.placa}</td>
+                  <td>{v.transportadora ?? '—'}{v.manifiesto && <> · <span className="mono">{v.manifiesto}</span></>}</td>
+                  <td>{v.origen_carga ?? '—'}</td>
                   <td className="r">{fmt(v.galones_origen, 0)} gal · API {fmt(v.api_origen, 1)}</td>
                   <td>{v.estado === 'en_ruta' ? <Pill tono="info">En ruta</Pill> : fmtFecha(v.llegada)}</td>
-                  <td>{!v.muestra ? '—' : v.muestra_estado === 'en_analisis' ? <Pill tono="info">En análisis</Pill> : <Pill tono={v.conforme ? 'ok' : 'alert'}>{v.conforme ? 'Conforme' : 'Reproceso'}</Pill>}</td>
+                  <td>{v.novedad_tipo
+                    ? <span title={v.novedad_detalle ?? undefined}><Pill tono={v.estado === 'en_ruta' ? 'warn' : 'neutral'}>{TIPOS_NOVEDAD[v.novedad_tipo as TipoNovedad] ?? v.novedad_tipo}</Pill>{v.novedades > 1 && <span className="small muted"> +{v.novedades - 1}</span>}</span>
+                    : '—'}</td>
+                  {!externa && <><td>{!v.muestra ? '—' : v.muestra_estado === 'en_analisis' ? <Pill tono="info">En análisis</Pill> : <Pill tono={v.conforme ? 'ok' : 'alert'}>{v.conforme ? 'Conforme' : 'Reproceso'}</Pill>}</td>
                   <td>{v.recepcion ? <span className="mono">{v.recepcion}</span> : '—'}</td>
-                  <td className="mono">{v.tanque ?? (v.recepcion ? 'espera lab.' : '—')}</td>
+                  <td className="mono">{v.tanque ?? (v.recepcion ? 'espera lab.' : '—')}</td></>}
                 </tr>
               ))}
             </tbody>
           </table></div>
         )}
       </div>
-      <div className="grid g-main">
+      {!externa && <div className="grid g-main">
         <div className="panel" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           <div className="panel-h" style={{ margin: 0 }}><h2>Mulas en ruta</h2><Ejemplo /></div>
           <div className="tbl"><table>
@@ -105,7 +118,7 @@ export default async function Transporte() {
           <div className="panel-h"><h2>Mapa esquemático</h2><p>No a escala · sin mapas externos</p></div>
           <Mapa lista={lista} />
         </div>
-      </div>
+      </div>}
     </section>
   );
 }

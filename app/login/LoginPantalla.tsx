@@ -42,7 +42,7 @@ export default function LoginPantalla({ cuentas = [] }: { cuentas?: Cuenta[] }) 
   }, []);
   useEffect(() => { correo.current?.focus({ preventScroll: true }); }, []);
   // El tablero se descarga mientras la persona escribe, para abrirlo sin espera al ingresar.
-  useEffect(() => { router.prefetch('/tablero'); }, [router]);
+  useEffect(() => { router.prefetch('/'); }, [router]);
 
   const hora = ahora?.toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Bogota' });
   const h = ahora ? Number(ahora.toLocaleString('en-US', { hour: 'numeric', hour12: false, timeZone: 'America/Bogota' })) % 24 : 12;
@@ -68,7 +68,7 @@ export default function LoginPantalla({ cuentas = [] }: { cuentas?: Cuenta[] }) 
     setNombre((r.nombre ?? '').split(' ')[0]);
     setFase('ok');
     await dormir(650); // saludo breve (la animación de salida dura ~0,65 s)
-    router.replace('/tablero');
+    router.replace('/');
   }
 
   async function entrarCon(id: string) {
@@ -90,7 +90,7 @@ export default function LoginPantalla({ cuentas = [] }: { cuentas?: Cuenta[] }) 
     setNombre((r.nombre ?? '').split(' ')[0]);
     setFase('ok');
     await dormir(650);
-    router.replace('/tablero');
+    router.replace('/');
   }
 
   const tecla = (e: KeyboardEvent<HTMLInputElement>) => setMayus(e.getModifierState?.('CapsLock') ?? false);

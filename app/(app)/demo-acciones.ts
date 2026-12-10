@@ -10,7 +10,7 @@ import { permisoEscritura } from '@/lib/usuarios';
 // Tablas que la demo modifica. Usuarios y auditoría no se tocan.
 const TABLAS = [
   // En orden: primero las tablas que apuntan a otras.
-  'reprocesos', 'muestras_lab', 'recepciones', 'viajes', 'analisis_lab', 'balances', 'parametros_compra', 'ofertas',
+  'reprocesos', 'muestras_lab', 'recepciones', 'novedades_viaje', 'viajes', 'analisis_lab', 'balances', 'parametros_compra', 'ofertas',
   'ordenes_compra', 'mulas', 'despachos', 'barcaza_tanques', 'mediciones_tanque',
 ];
 

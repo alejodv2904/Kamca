@@ -8,18 +8,34 @@ export type Viaje = {
   id: number; oc: string; placa: string; conductor: string | null; galones_origen: number; api_origen: number; kg_origen: number | null;
   sellos: string; estado: 'en_ruta' | 'en_planta' | 'recibido'; llegada: string | null; creado: string;
   recepcion: number | null; tanque: string | null; muestra: number | null; muestra_estado: string | null; conforme: number | null; destino: string | null;
+  transportadora: string | null; manifiesto: string | null; origen_carga: string | null; destino_carga: string | null;
+  /** Última novedad en ruta (tipo y detalle) y cuántas hay. */
+  novedad_tipo: string | null; novedad_detalle: string | null; novedades: number;
 };
 
-/** Viajes con su recepción y su última muestra de laboratorio: la traza completa de cada mula. */
-export const viajes = (limite = 30) =>
+/** Viajes con su recepción, su última muestra de laboratorio y su última novedad: la traza completa de cada mula.
+ *  `soloDe`: id del usuario que los registró (la transportadora solo ve los suyos). */
+export const viajes = (limite = 30, soloDe?: string) =>
   consultar<Viaje>(`
     SELECT v.id, v.oc, v.placa, v.conductor, v.galones_origen, v.api_origen, v.kg_origen, v.sellos, v.estado, v.llegada, v.creado,
            r.id AS recepcion, r.tanque,
-           m.id AS muestra, m.estado AS muestra_estado, m.conforme, m.destino
+           m.id AS muestra, m.estado AS muestra_estado, m.conforme, m.destino,
+           v.transportadora, v.manifiesto, v.origen_carga, v.destino_carga,
+           n.tipo AS novedad_tipo, n.detalle AS novedad_detalle,
+           (SELECT COUNT(*) FROM novedades_viaje x WHERE x.viaje = v.id) AS novedades
       FROM viajes v
       LEFT JOIN recepciones r ON r.viaje = v.id
       LEFT JOIN muestras_lab m ON m.id = (SELECT x.id FROM muestras_lab x WHERE x.viaje = v.id ORDER BY x.id DESC LIMIT 1)
-     ORDER BY (v.estado = 'recibido'), v.id DESC LIMIT ?`, [limite]);
+      LEFT JOIN novedades_viaje n ON n.id = (SELECT x.id FROM novedades_viaje x WHERE x.viaje = v.id ORDER BY x.id DESC LIMIT 1)
+     WHERE ? IS NULL OR v.creado_por = ?
+     ORDER BY (v.estado = 'recibido'), v.id DESC LIMIT ?`, [soloDe ?? null, soloDe ?? null, limite]);
+
+/** Crudo en camino: viajes en ruta, sus galones de tiquete y cuántos tienen novedad. */
+export const crudoEnCamino = async () =>
+  (await consultar<{ viajes: number; galones: number | null; con_novedad: number }>(
+    `SELECT COUNT(*) AS viajes, SUM(galones_origen) AS galones,
+            SUM(EXISTS (SELECT 1 FROM novedades_viaje n WHERE n.viaje = v.id)) AS con_novedad
+       FROM viajes v WHERE estado = 'en_ruta'`))[0] ?? { viajes: 0, galones: 0, con_novedad: 0 };
 
 /** Toneladas que entraron a cada tanque por recepciones (crudo asignado por el laboratorio). */
 export const entradasPorTanque = (desdeUtc: string) =>

@@ -2,7 +2,9 @@ import Link from 'next/link';
 import { Alerta, Aps, Ir, Cabecera, Plegable, Recorte, Seccion, Ejemplo, Pill, PorConectar, Real, type Severidad } from '@/components/ui';
 import { BotonSupuestos } from '@/components/Shell';
 import { CLASE_DECISION, calc, conciliar, fmt, fmtS } from '@/lib/calculos';
+import { crudoEnCamino } from '@/lib/cadena-datos';
 import { parametrosCompra, tanquesBarcaza, ultimoDespacho } from '@/lib/datos';
+import { tanques as tanquesPlanta, ultimasMediciones } from '@/lib/inventario-datos';
 import { exigirModulo } from '@/lib/usuarios';
 
 export const metadata = { title: 'Tablero · KAMCA' };
@@ -40,7 +42,17 @@ const KPIS: [React.ReactNode, React.ReactNode, string][] = [
 export default async function Tablero({ searchParams }: { searchParams: Promise<{ 'sin-permiso'?: string }> }) {
   await exigirModulo('tablero');
   const sinPermiso = (await searchParams)['sin-permiso'];
-  const [p, tanques, desp] = await Promise.all([parametrosCompra(), tanquesBarcaza(), ultimoDespacho()]);
+  const [p, tanques, desp, mediciones, tPlanta, camino] = await Promise.all([
+    parametrosCompra(), tanquesBarcaza(), ultimoDespacho(), ultimasMediciones(), tanquesPlanta(), crudoEnCamino(),
+  ]);
+  // Inventario de planta: la medición vigente de cada tanque activo (la misma que ve Inventario),
+  // para que gerencia y comercial lo consulten sin llamar a planta ni esperar el pantallazo.
+  const activos = new Map(tPlanta.filter((t) => t.activo).map((t) => [t.id, t.rol_planta]));
+  const vigentes = mediciones.filter((m) => activos.has(m.tanque));
+  const tonCrudo = vigentes.filter((m) => String(activos.get(m.tanque)).startsWith('crudo')).reduce((a, m) => a + m.toneladas, 0);
+  const tonTotal = vigentes.reduce((a, m) => a + m.toneladas, 0);
+  const ultima = vigentes.map((m) => `${m.fecha} ${m.turno ?? ''}`.trim()).sort().at(-1) ?? '';
+  const ultimaMed = ultima.slice(0, 10).split('-').reverse().join('/') + ultima.slice(10);
   const r = calc(p);
   const total = tanques.reduce((s, t) => s + t.on, 0);
   const cap = tanques.reduce((s, t) => s + t.cap, 0);
@@ -90,15 +102,20 @@ export default async function Tablero({ searchParams }: { searchParams: Promise<
         </div>
         <div className="tile">
           <Ir href="/inventario" titulo="Ver el inventario de tanques" />
-          <div className="k">Crudo en tanques <Aps list={['AP12']} /></div>
-          <div className="v"><span className="pc">[por conectar]</span></div>
-          <div className="s">Requiere tablas de aforo y medición por tanque.</div>
+          <div className="k">Inventario en tanques <Aps list={['AP12']} /></div>
+          {vigentes.length ? (
+            <>
+              <div className="v">{fmt(tonTotal, 1)} <small>t</small></div>
+              <div className="s">{fmt(tonCrudo, 1)} t de crudo · {vigentes.length} tanques medidos · última medición {ultimaMed}</div>
+            </>
+          ) : <div className="s">Sin mediciones de turno registradas.</div>}
         </div>
         <div className="tile">
           <Ir href="/transporte" titulo="Ver transporte y GPS" />
-          <div className="k">Mulas en ruta <Aps list={['AP6']} /></div>
-          <div className="v"><span className="pc">[por conectar]</span></div>
-          <div className="s">Requiere la API del GPS del transportador.</div>
+          <div className="k">Crudo en camino <Aps list={['AP6']} /></div>
+          <div className="v">{camino.viajes} <small>{camino.viajes === 1 ? 'mula' : 'mulas'}</small></div>
+          <div className="s">{fmt(camino.galones ?? 0, 0)} gal de tiquete con manifiesto hacia planta · posición GPS <span className="pc">[por conectar]</span></div>
+          {camino.con_novedad > 0 && <div><Pill tono="warn">{camino.con_novedad} con novedad en ruta</Pill></div>}
         </div>
       </div>
 
