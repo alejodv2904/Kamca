@@ -21,9 +21,6 @@ export const viajes = (limite = 30) =>
       LEFT JOIN muestras_lab m ON m.id = (SELECT x.id FROM muestras_lab x WHERE x.viaje = v.id ORDER BY x.id DESC LIMIT 1)
      ORDER BY (v.estado = 'recibido'), v.id DESC LIMIT ?`, [limite]);
 
-/** Mulas en planta, sin recepción todavía: las que ofrece el asistente de recepción. */
-export const viajesEnPlanta = async () => (await viajes(100)).filter((v) => v.estado === 'en_planta');
-
 /** Toneladas que entraron a cada tanque por recepciones (crudo asignado por el laboratorio). */
 export const entradasPorTanque = (desdeUtc: string) =>
   consultar<{ tanque: string; recepciones: number; toneladas: number }>(

@@ -3,7 +3,9 @@ import { fmt, fmtFecha } from '@/lib/calculos';
 import { inicioTurnoUtc } from '@/lib/balance';
 import { entradasPorTanque } from '@/lib/cadena-datos';
 import { tanques, ultimasMediciones } from '@/lib/inventario-datos';
+import { puedeEscribir } from '@/lib/roles';
 import { exigirModulo } from '@/lib/usuarios';
+import MedicionTurno from './MedicionTurno';
 
 export const metadata = { title: 'Inventario · KAMCA' };
 
@@ -14,12 +16,16 @@ const PRODUCTO: Record<string, string> = {
 const OPACIDAD: Record<string, number> = { crudo_especificacion: 0.85, crudo_reproceso: 0.7, nafta: 0.45, proceso: 0.6, sedimentos: 0.3 };
 
 export default async function Inventario() {
-  await exigirModulo('inventario');
+  const u = await exigirModulo('inventario');
   const hace7 = new Date(Date.now() - 7 * 86400_000).toLocaleDateString('en-CA', { timeZone: 'America/Bogota' });
   const [lista, medidas, entradas] = await Promise.all([tanques(), ultimasMediciones(), entradasPorTanque(inicioTurnoUtc(hace7))]);
   const entro = new Map(entradas.map((e) => [e.tanque, e]));
   const ultima = new Map(medidas.map((m) => [m.tanque, m]));
   const confirmar = lista.filter((t) => t.por_confirmar);
+  const hoy = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' });
+  const hora = Number(new Date().toLocaleString('en-US', { hour: 'numeric', hour12: false, timeZone: 'America/Bogota' })) % 24;
+  const medibles = lista.filter((t) => t.activo && t.altura_max_mm != null)
+    .map((t) => ({ id: t.id, producto: PRODUCTO[t.rol_planta], apiAnterior: ultima.get(t.id)?.api ?? null }));
   const h = 130, top = 20;
   return (
     <section className="mod">
@@ -61,6 +67,7 @@ export default async function Inventario() {
           })}
         </div>
       </div>
+      {puedeEscribir(u.rol, 'medicion') && <MedicionTurno tanques={medibles} hoy={hoy} turnoSugerido={hora < 12 ? '06:00' : '18:00'} />}
       <div className="panel">
         <div className="panel-h"><h2>Última medición por tanque</h2><Aps list={['AP13']} /></div>
         <div className="tbl"><table>

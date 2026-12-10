@@ -6,18 +6,33 @@ import { muestrasLab, reprocesos } from '@/lib/laboratorio-datos';
 import { puedeEscribir } from '@/lib/roles';
 import { exigirModulo } from '@/lib/usuarios';
 import Analisis from './Analisis';
+import CapturaCrudo from './CapturaCrudo';
+import { viajes } from '@/lib/cadena-datos';
+import { tanques } from '@/lib/inventario-datos';
 
 export const metadata = { title: 'Laboratorio · KAMCA' };
 
 export default async function Laboratorio() {
   const u = await exigirModulo('laboratorio');
-  const [hechos, muestras, reps] = await Promise.all([analisisLab(), muestrasLab(), reprocesos()]);
+  const [hechos, muestras, reps, vs, tks] = await Promise.all([analisisLab(), muestrasLab(100), reprocesos(100), viajes(100), tanques()]);
+  const origen = (m: (typeof muestras)[number]) => (m.origen === 'tanque' ? `tanque ${m.tanque}` : `mula ${m.placa ?? ''}`);
+  const captura = {
+    // Mulas que ya llegaron y no tienen un resultado conforme (o están pendientes de tanque).
+    mulas: vs.filter((v) => v.estado !== 'en_ruta' && !v.tanque && v.muestra_estado !== 'en_analisis').map((v) => ({ id: v.id, placa: v.placa, oc: v.oc })),
+    tanques: tks.map((t) => t.id),
+    pendientes: muestras.filter((m) => m.estado === 'en_analisis').map((m) => ({ id: m.id, texto: `#${m.id} · ${origen(m)} · ${m.tipo_muestra} · ${fmtFecha(m.tomada)}` })),
+    reprocesos: reps.filter((r) => r.estado === 'abierto').map((r) => ({ id: r.id, texto: `#${r.id} · muestra ${r.muestra} · ${r.motivo}` })),
+    conformes: muestras.filter((m) => m.estado === 'terminada' && m.conforme).map((m) => ({ id: m.id, texto: `#${m.id} · ${origen(m)} · flash ${fmt(m.flash_c, 1)} °C · ${fmtFecha(m.analizada)}` })),
+  };
   const c = CRITERIOS_LAB;
   return (
     <section className="mod">
       <Cabecera eyebrow="Módulo 06 · Calidad" titulo="Laboratorio" aps={['AP10']}>
         <p className="lede">Crudo: flash point, agua y densidad por carrotanque y por tanque, con destino 101 o 102 y registro de reprocesos. Despacho: API y temperatura de la muestra con la densidad calculada en el momento. En la plantilla del 30/09 la casilla &quot;Densidad @15 °C&quot; quedó vacía; aquí no puede quedar en blanco.</p>
       </Cabecera>
+      {(puedeEscribir(u.rol, 'laboratorio') || puedeEscribir(u.rol, 'reproceso')) && (
+        <CapturaCrudo d={captura} puedeAnalizar={puedeEscribir(u.rol, 'laboratorio')} puedeCerrar={puedeEscribir(u.rol, 'reproceso')} />
+      )}
       <div className="panel">
         <div className="panel-h"><h2>Crudo: flash point, agua y densidad</h2><p>Muestra compuesta (fondo, medio y cima) por carrotanque o por tanque · el lote tarda 1 a 2 días</p></div>
         <p className="small muted">Se acepta con flash point de {c.flashMinC} a {c.flashMaxC} °C (inclusive) → tanque 101; fuera de ese rango → tanque 102 y se abre un reproceso. Agua y densidad se registran; sus límites están <PorConectar>por confirmar</PorConectar> con Kamca, igual que la unidad del flash point (°C).</p>
