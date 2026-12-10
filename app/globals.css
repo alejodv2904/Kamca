@@ -726,3 +726,102 @@ details.sheet-sec[open] > summary .sec-ch::before{transform:rotate(45deg);margin
   .tk svg{max-width:96px}
   .tk .small{font-size:11px;line-height:1.35}
 }
+
+/* =====================================================================
+   Estilo software (dic 2026): sin tarjetas con borde redondeado.
+   Las secciones se separan con líneas finas, como una aplicación de
+   escritorio, y los recuadros de datos son enlaces a su detalle.
+   ===================================================================== */
+body{background:var(--bg)}
+.mod{gap:10px}
+main{padding-block:10px 32px}
+
+/* pestañas: texto con subrayado, sin caja */
+.tabs{border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;padding:0;gap:0;width:100%;margin-bottom:10px}
+.tabs a{border-radius:0;padding:7px 12px 8px;margin-bottom:-1px;border-bottom:2px solid transparent}
+.tabs a:hover{background:none;color:var(--ink)}
+.tabs a[aria-current="page"]{background:none;box-shadow:none;border-bottom-color:var(--acc)}
+
+/* paneles: bloque plano con línea superior */
+.panel,details.sec{background:none;border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:none;padding:8px 0 0}
+.panel > .panel-h:first-child{border-bottom:0;padding-bottom:0}
+.panel-h{margin-bottom:8px}
+.panel .panel-h h2,details.sec > summary h2{font-size:13px;font-weight:600}
+details.sec{padding:0}
+details.sec > summary{padding:7px 2px;border-radius:0}
+details.sec > summary:hover{background:var(--surface)}
+details.sec[open] > summary{border-bottom:0;border-radius:0}
+.sec-b{padding:2px 0 10px}
+.sec-ch{background:none;border:0}
+.sec-warn{border-left:0;box-shadow:inset 3px 0 0 var(--warn);padding-left:10px}
+.sec-warn > summary{padding-left:0}
+.grid{gap:10px 28px}
+
+/* notas: solo la raya de color */
+.note{background:none;border:0;border-left:2px solid var(--ink-3);border-radius:0;padding:2px 0 2px 10px}
+.note.warn{border-left-color:var(--warn)} .note.alert{border-left-color:var(--alert)} .note.apn{border-left-color:var(--ap)}
+
+/* tablas sin marco */
+.tbl{border:0;border-radius:0;background:none}
+th{background:none;border-bottom:1px solid var(--line)}
+td{border-bottom:1px solid var(--line-2)}
+
+/* indicadores: tira de cifras separadas por líneas */
+.tiles{gap:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.tile{position:relative;background:none;border:0;border-left:1px solid var(--line-2);border-radius:0;box-shadow:none;padding:9px 14px;transition:background .15s}
+.tile:first-child{border-left:0}
+.tiles.t6 .tile:nth-child(3n+1){border-left:0}
+@media (min-width:1600px){ .tiles.t6 .tile:nth-child(3n+1){border-left:1px solid var(--line-2)} .tiles.t6 .tile:first-child{border-left:0} }
+.tile .v{font-size:22px}
+.tile:has(.ir):hover{background:var(--surface)}
+.tile:has(.ir):hover .k{color:var(--acc)}
+
+/* enlace que cubre todo el recuadro; los enlaces internos quedan encima */
+.ir{position:absolute;inset:0;z-index:1;border-radius:inherit}
+.ir:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+.tile a:not(.ir),.tile button,.tk a:not(.ir){position:relative;z-index:2}
+.ir-f{font-size:10.5px;color:var(--ink-3)}
+.tile:hover .ir-f,.tk:hover .ir-f{color:var(--acc)}
+
+/* alertas: filas planas */
+.al{background:none;border:0;border-bottom:1px solid var(--line-2);border-radius:0}
+.al:hover{background:var(--surface)}
+.al::before{width:2px}
+.rev-lista li{background:none;border-radius:0;padding:3px 0 3px 10px;border-left-width:2px}
+
+/* plantilla de despacho */
+.sheet{background:none;border:0;border-top:1px solid var(--line);border-radius:0}
+.sheet-h{background:none;border-radius:0;padding:8px 0;border-bottom:1px solid var(--line-2)}
+.sheet-sec{padding:8px 14px 10px 0}
+.sheet-b .sheet-sec:nth-child(even){padding-left:14px}
+.f{border:0;border-radius:0;background:none;border-left:2px solid var(--line);padding:2px 8px;position:relative}
+a.f{color:inherit;text-decoration:none;transition:background .15s}
+a.f:hover{background:var(--surface)}
+a.f:hover > span{color:var(--acc)}
+.f.vacio{border:0;border-left:2px solid var(--alert);background:color-mix(in srgb,var(--alert) 8%,transparent)}
+.f.flag{border:0;border-left:2px solid var(--warn);background:color-mix(in srgb,var(--warn) 8%,transparent)}
+.fields{gap:4px 6px}
+
+/* pasos del flujo de compra */
+.fstep{background:none;border:0;border-top:2px solid var(--line);border-radius:0;box-shadow:none;padding:6px 2px;color:inherit;text-decoration:none}
+.fstep.done{border-top-color:var(--ok)} .fstep.cur{border-top-color:var(--acc);box-shadow:none}
+a.fstep:hover b{color:var(--acc)}
+
+/* documentos y tanques */
+.doc{box-shadow:none;border-radius:0}
+.tk{position:relative;padding:6px 2px;transition:background .15s}
+.tk:hover{background:var(--surface)}
+.tk-grid{gap:0}
+
+/* barra de botones */
+.btn{box-shadow:none;border-radius:6px}
+.btn.ghost{background:none}
+@media (max-width:1000px){
+  .tiles.t6 .tile{border-left:1px solid var(--line-2);border-top:1px solid var(--line-2)}
+  .tiles.t6 .tile:nth-child(odd){border-left:0}
+  .tiles.t6 .tile:nth-child(-n+2){border-top:0}
+}
+@media (max-width:560px){
+  .tiles .tile,.tiles.t6 .tile{border-left:0;border-top:1px solid var(--line-2);padding-inline:2px}
+  .tiles .tile:first-child{border-top:0}
+}

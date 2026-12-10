@@ -23,7 +23,7 @@ function valor(d: TDespacho, c: Campo): ReactNode {
   return String(v);
 }
 
-function Ficha({ d, alertas }: { d: TDespacho; alertas: Alerta[] }) {
+function Ficha({ d, alertas, escribe }: { d: TDespacho; alertas: Alerta[]; escribe: boolean }) {
   const marcados = new Set(alertas.filter((a) => a.nivel === 'crit' && a.campo).map((a) => a.campo));
   return (
     <>
@@ -46,12 +46,12 @@ function Ficha({ d, alertas }: { d: TDespacho; alertas: Alerta[] }) {
               if (c.k === 'producto' && d.producto_plantilla && d.producto_plantilla !== d.producto) nota = `En la plantilla: «${d.producto_plantilla}»`;
               if (c.k === 'remision' && d.remision_escrita && d.remision_escrita !== d.remision) nota = `Escrita a mano como ${d.remision_escrita}`;
               const flag = !vacio && marcados.has(c.k);
-              return (
-                <div key={c.k} className={`f${vacio ? ' vacio' : flag ? ' flag' : ''}`}>
-                  <span>{c.et}</span><b>{v ?? (c.doc ? 'Vacío' : '—')}</b>
-                  {(vacio || flag) && nota && <em className="small">{nota}</em>}
-                </div>
-              );
+              const clase = `f${vacio ? ' vacio' : flag ? ' flag' : ''}`;
+              const cuerpo = <><span>{c.et}</span><b>{v ?? (c.doc ? 'Vacío' : '—')}</b>{(vacio || flag) && nota && <em className="small">{nota}</em>}</>;
+              // Con permiso de escritura, el recuadro abre el formulario en ese mismo campo.
+              return escribe
+                ? <Link key={c.k} className={clase} href={`/despacho/${d.id}/editar#d-${c.k}`} title={`Abrir «${c.et}» en el formulario`}>{cuerpo}</Link>
+                : <div key={c.k} className={clase} title={nota ?? undefined}>{cuerpo}</div>;
             })}
           </div>
           {s.id === 'veh' && (
@@ -169,7 +169,7 @@ export default async function Despacho({ searchParams }: { searchParams: Promise
             {escribe && <Link className="btn ghost sm" href={`/despacho/${d.id}/editar`}>{crit.length ? 'Completar y corregir' : 'Editar'}</Link>}
           </div>
         </div>
-        <div className="sheet-b"><Ficha d={d} alertas={alertas} /></div>
+        <div className="sheet-b"><Ficha d={d} alertas={alertas} escribe={escribe} /></div>
       </div>
 
       <div className="grid g-calc">

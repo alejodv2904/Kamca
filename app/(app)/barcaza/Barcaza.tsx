@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { Ejemplo, Real, Nota, Seccion } from '@/components/ui';
+import { Ejemplo, Ir, Real, Nota, Seccion } from '@/components/ui';
 import { DR, fmt, notaTanque, num, type TanqueBarcaza } from '@/lib/calculos';
 import { guardarApiTanque } from './acciones';
 
@@ -26,19 +26,19 @@ export default function Barcaza({ iniciales, puedeEditar }: { iniciales: Tanque[
   return (
     <>
       <div className="tiles" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))' }}>
-        <div className="tile"><div className="k">A bordo <Real /></div><div className="v">{fmt(total, 1)} <small>t</small></div><div className="s">de {fmt(cap, 0)} t de capacidad</div></div>
-        <div className="tile"><div className="k">Ocupación <Real /></div><div className="v">{fmt((total / cap) * 100, 0)} <small>%</small></div><div className="meter"><i style={{ width: `${((total / cap) * 100).toFixed(2)}%` }} /></div></div>
-        <div className="tile"><div className="k">Tanques con error de densidad</div><div className="v">{errores}</div><div className="s">3B y 3E en la hoja de Excel</div></div>
-        <div className="tile"><div className="k">Temperatura de la hoja</div><div className="v">86 <small>°F</small></div><div className="s">Unidad supuesta: confirmar</div></div>
+        <div className="tile"><Ir href="#plano" titulo="Ver el plano de tanques" /><div className="k">A bordo <Real /></div><div className="v">{fmt(total, 1)} <small>t</small></div><div className="s">de {fmt(cap, 0)} t de capacidad</div></div>
+        <div className="tile"><Ir href="#plano" titulo="Ver el plano de tanques" /><div className="k">Ocupación <Real /></div><div className="v">{fmt((total / cap) * 100, 0)} <small>%</small></div><div className="meter"><i style={{ width: `${((total / cap) * 100).toFixed(2)}%` }} /></div></div>
+        <div className="tile"><Ir href="#calculo" titulo="Ver el cálculo por tanque" /><div className="k">Tanques con error de densidad</div><div className="v">{errores}</div><div className="s">3B y 3E en la hoja de Excel</div></div>
+        <div className="tile"><Ir href="#calculo" titulo="Ver el cálculo por tanque" /><div className="k">Temperatura de la hoja</div><div className="v">86 <small>°F</small></div><div className="s">Unidad supuesta: confirmar</div></div>
       </div>
       <Nota tono="warn"><b>Solo el total (654,9 t = 47 % de 1.400 t) es real.</b> Las capacidades, toneladas y API por tanque son ejemplo; suman el total. Las densidades usadas en 3B y 3E son las de la hoja de la barcaza.</Nota>
 
-      <div className="panel">
+      <div className="panel" id="plano">
         <div className="panel-h"><h2>Plano de tanques</h2><p>Vista en planta · proa a la derecha · B = babor, E = estribor</p></div>
         <div className="svgbox"><Plano tanques={tanques} total={total} cap={cap} /></div>
       </div>
 
-      <Seccion titulo="Cálculo por tanque" resumen={<>{tanques.length} tanques · {errores} con error de densidad · el API es editable{puedeEditar ? ' y se guarda' : ''}</>}>
+      <Seccion id="calculo" titulo="Cálculo por tanque" resumen={<>{tanques.length} tanques · {errores} con error de densidad · el API es editable{puedeEditar ? ' y se guarda' : ''}</>}>
         <div className="tbl"><table>
           <thead><tr><th>Tanque</th><th className="r">Capacidad t</th><th className="r">t a bordo</th><th className="r">%</th><th className="r">API</th><th className="r">Densidad usada</th><th className="r">Densidad correcta</th><th>Nota</th></tr></thead>
           <tbody>

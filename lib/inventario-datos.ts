@@ -9,6 +9,12 @@ export type Tanque = {
   altura_max_mm: number | null; bbl_max: number | null;
 };
 
+/** Nombre del producto según el rol del tanque en la planta. */
+export const PRODUCTO: Record<string, string> = {
+  crudo_especificacion: 'Crudo en especificación', crudo_reproceso: 'Crudo en reproceso', nafta: 'Nafta',
+  proceso: 'Proceso', sedimentos: 'Sedimentos',
+};
+
 export const tanques = () =>
   consultar<Tanque>(`
     SELECT t.id, t.nombre, t.rol_planta, t.obs_excel, t.capacidad_nominal_bl, t.metodo_agua, t.activo, t.por_confirmar, t.nota, t.orden,

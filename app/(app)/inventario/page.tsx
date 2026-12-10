@@ -1,18 +1,15 @@
-import { Aps, Cabecera, Pill, PorConectar, Real, Nota, Seccion } from '@/components/ui';
+import Link from 'next/link';
+import { Aps, Cabecera, Ir, Pill, PorConectar, Real, Nota, Seccion } from '@/components/ui';
 import { fmt, fmtFecha } from '@/lib/calculos';
 import { inicioTurnoUtc } from '@/lib/balance';
 import { entradasPorTanque } from '@/lib/cadena-datos';
-import { tanques, ultimasMediciones } from '@/lib/inventario-datos';
+import { PRODUCTO, tanques, ultimasMediciones } from '@/lib/inventario-datos';
 import { puedeEscribir } from '@/lib/roles';
 import { exigirModulo } from '@/lib/usuarios';
 import MedicionTurno from './MedicionTurno';
 
 export const metadata = { title: 'Inventario · KAMCA' };
 
-const PRODUCTO: Record<string, string> = {
-  crudo_especificacion: 'Crudo en especificación', crudo_reproceso: 'Crudo en reproceso', nafta: 'Nafta',
-  proceso: 'Proceso', sedimentos: 'Sedimentos',
-};
 const OPACIDAD: Record<string, number> = { crudo_especificacion: 0.85, crudo_reproceso: 0.7, nafta: 0.45, proceso: 0.6, sedimentos: 0.3 };
 
 export default async function Inventario() {
@@ -46,6 +43,7 @@ export default async function Inventario() {
             const fy = top + h * (1 - (l ?? 0) / 100);
             return (
               <div className="tk" key={t.id}>
+                <Ir href={`/inventario/${t.id}`} titulo={`Ver la ficha completa del tanque ${t.id}`} />
                 <svg viewBox="0 0 120 176" role="img" aria-label={`Tanque ${t.id}${l == null ? ' sin medición' : ` nivel ${l} % de la altura de aforo`}`}>
                   <rect x={10} y={top} width={100} height={h} rx={4} fill="var(--surface-2)" stroke="var(--ink-3)" />
                   {l != null && <>
@@ -75,7 +73,7 @@ export default async function Inventario() {
               const m = ultima.get(t.id);
               return (
                 <tr key={t.id}>
-                  <td className="mono">{t.id}</td>
+                  <td className="mono"><Link href={`/inventario/${t.id}`}>{t.id}</Link></td>
                   <td>{PRODUCTO[t.rol_planta]}{t.obs_excel ? <div className="small muted">{t.obs_excel}</div> : null}</td>
                   {m ? <>
                     <td>{m.fecha.split('-').reverse().join('/')}{m.turno ? ` ${m.turno}` : ''}<div className="small muted">{m.origen === 'excel_09dic' ? 'Excel 09-DIC' : fmtFecha(m.creado)}</div></td>

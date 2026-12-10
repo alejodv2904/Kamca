@@ -11,6 +11,7 @@ import { aplicarTema, guardarPlegado, type Tema } from '@/lib/tema';
 import { ICONO_MODULO, Icono } from './Iconos';
 import { Paleta, type Comando } from './Paleta';
 import { Tooltips } from './Tooltips';
+import AbrirAncla from './AbrirAncla';
 
 const Supuestos = createContext<() => void>(() => {});
 /** Botón que abre el panel «Supuestos a confirmar». */
@@ -204,6 +205,7 @@ export default function Shell(
               </nav>
             )}
             {children}
+            <AbrirAncla />
           </div></main>
 
           <footer className="estado" aria-label="Barra de estado">

@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Aps, Cabecera, Pill, PorConectar, Seccion } from '@/components/ui';
+import { Aps, Cabecera, Ir, Pill, PorConectar, Seccion } from '@/components/ui';
 import { fmtFecha } from '@/lib/calculos';
 import { despachos, remisionesRepetidas } from '@/lib/datos';
 import { criticas, revisar } from '@/lib/despacho';
@@ -21,9 +21,9 @@ export default async function Documentos() {
         Bandeja de los documentos de cada despacho y estado de la factura electrónica. Hoy la factura sale 8 a 24 h después del despacho y retrasa el recaudo.
       </Cabecera>
       <div className="tiles" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))' }}>
-        <div className="tile"><div className="k">Despacho → factura, hoy</div><div className="v">8–24 <small>h</small></div><div className="s">Estimado · cuello de botella n.º 1</div></div>
-        <div className="tile"><div className="k">Meta con la plataforma <Aps list={['AP16']} /></div><div className="v">&lt; 1 <small>h</small></div><div className="s">−88 % a −96 %</div></div>
-        <div className="tile"><div className="k">Despacho 30/09</div><div className="v" style={{ fontSize: 22 }}>Salida ~13:00</div><div className="s">Hora de factura: <PorConectar /></div></div>
+        <div className="tile"><Ir href="/flujograma" titulo="Ver el flujograma y los cuellos de botella" /><div className="k">Despacho → factura, hoy</div><div className="v">8–24 <small>h</small></div><div className="s">Estimado · cuello de botella n.º 1</div></div>
+        <div className="tile"><Ir href="#dian" titulo="Ver la factura electrónica DIAN" /><div className="k">Meta con la plataforma <Aps list={['AP16']} /></div><div className="v">&lt; 1 <small>h</small></div><div className="s">−88 % a −96 %</div></div>
+        <div className="tile"><Ir href={d ? `/despacho?id=${d.id}` : '/despacho'} titulo="Ver la ficha del despacho" /><div className="k">Despacho 30/09</div><div className="v" style={{ fontSize: 22 }}>Salida ~13:00</div><div className="s">Hora de factura: <PorConectar /></div></div>
       </div>
       <div className="panel">
         <div className="panel-h"><h2>Bandeja de despachos</h2><p>Guía, remisión y certificado de calidad salen en un solo PDF del registro del despacho</p></div>
@@ -46,7 +46,7 @@ export default async function Documentos() {
           </tbody>
         </table></div>
       </div>
-      <Seccion titulo="Factura electrónica DIAN" resumen={<>5 pasos · proveedor tecnológico <PorConectar /></>}>
+      <Seccion id="dian" titulo="Factura electrónica DIAN" resumen={<>5 pasos · proveedor tecnológico <PorConectar /></>}>
         <div className="flowline">
           {pasos.map(([t, hecho], i) => (
             <div key={t} className={`fstep ${hecho ? 'done' : ''}`}>

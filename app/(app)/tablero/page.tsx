@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Alerta, Aps, Cabecera, Plegable, Recorte, Seccion, Ejemplo, Pill, PorConectar, Real, type Severidad } from '@/components/ui';
+import { Alerta, Aps, Ir, Cabecera, Plegable, Recorte, Seccion, Ejemplo, Pill, PorConectar, Real, type Severidad } from '@/components/ui';
 import { BotonSupuestos } from '@/components/Shell';
 import { CLASE_DECISION, calc, conciliar, fmt, fmtS } from '@/lib/calculos';
 import { parametrosCompra, tanquesBarcaza, ultimoDespacho } from '@/lib/datos';
@@ -58,12 +58,14 @@ export default async function Tablero({ searchParams }: { searchParams: Promise<
 
       <div className="tiles t6">
         <div className="tile">
+          <Ir href="/barcaza" titulo="Ver la barcaza Opita tanque por tanque" />
           <div className="k">Ocupación barcaza Opita <Aps list={['AP13']} /></div>
           <div className="v">{fmt(ocup, 0)} <small>%</small></div>
           <div className="meter" role="img" aria-label={`${fmt(ocup, 0)} % de ocupación`}><i style={{ width: `${ocup.toFixed(2)}%` }} /></div>
           <div className="s">{fmt(total, 1)} t de {fmt(cap, 0)} t · total real <Link href="/barcaza">Ver barcaza</Link></div>
         </div>
         <div className="tile">
+          <Ir href={desp ? `/despacho?id=${desp.id}` : '/despacho'} titulo="Ver la ficha completa del despacho" />
           <div className="k">Último despacho de nafta <Real /></div>
           {desp && conc ? (
             <>
@@ -74,22 +76,26 @@ export default async function Tablero({ searchParams }: { searchParams: Promise<
           ) : <div className="s">Sin despachos registrados.</div>}
         </div>
         <div className="tile">
+          <Ir href="/indicadores" titulo="Abrir la calculadora de margen" />
           <div className="k">Margen por mula <Ejemplo /></div>
           <div className="v">US$ {fmt(r.mulaUS, 0)}<small>/mula</small></div>
           <div className="s">{fmt(r.margen, 2)} US$/bl · COP {fmt(r.mulaCOP / 1e6, 1)} M</div>
           <div><Pill tono={CLASE_DECISION[r.dec]}>{r.dec}</Pill> <Link className="small" href="/indicadores">Calculadora</Link></div>
         </div>
         <div className="tile">
+          <Ir href="/indicadores" titulo="Ver precios y margen" />
           <div className="k">Brent · TRM hoy <Aps list={['AP2']} /></div>
           <div className="v">{fmt(p.brent, 2)} <small>US$/bl</small></div>
           <div className="s">TRM {fmt(p.trm, 2)} COP/US$ · 7 oct 2026</div>
         </div>
         <div className="tile">
+          <Ir href="/inventario" titulo="Ver el inventario de tanques" />
           <div className="k">Crudo en tanques <Aps list={['AP12']} /></div>
           <div className="v"><span className="pc">[por conectar]</span></div>
           <div className="s">Requiere tablas de aforo y medición por tanque.</div>
         </div>
         <div className="tile">
+          <Ir href="/transporte" titulo="Ver transporte y GPS" />
           <div className="k">Mulas en ruta <Aps list={['AP6']} /></div>
           <div className="v"><span className="pc">[por conectar]</span></div>
           <div className="s">Requiere la API del GPS del transportador.</div>

@@ -103,3 +103,8 @@ export function Recorte(
     </>
   );
 }
+
+/** Enlace invisible que cubre todo el recuadro que lo contiene: un clic en el dato lleva a su detalle. */
+export function Ir({ href, titulo }: { href: string; titulo: string }) {
+  return <Link className="ir" href={href} aria-label={titulo} title={titulo} />;
+}
