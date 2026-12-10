@@ -1,5 +1,6 @@
 /* KAMCA · estilos globales */
-/* Diseño oscuro y neutro (tablero de operaciones): sin color de marca salvo el semáforo y el naranja de los puntos de automatización (AP). */
+/* Diseño oscuro y neutro (tablero de operaciones): sin color de marca salvo el semáforo y el naranja de los puntos de automatización (AP).
+   Tema claro: <html data-tema="claro">, lo pone el layout raíz según la cookie kamca-tema (botón de la barra superior). */
 :root{
   --petrol:#a9bcc6; --petrol-2:#c4d3da; --petrol-soft:#1b2a32;
   --ink:#e5ecef; --ink-2:#8a99a2; --ink-3:#6b7b84;
@@ -12,8 +13,23 @@
   --f-sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
   --f-cond:"IBM Plex Sans Condensed","Arial Narrow","IBM Plex Sans",system-ui,sans-serif;
   --f-mono:"IBM Plex Mono",ui-monospace,"Cascadia Mono",Consolas,monospace;
+  --line-3:#3b4b56; --sombra:#0009; --velo:rgba(0,0,0,.6);
   --r:8px; color-scheme:dark;
 }
+:root[data-tema="claro"]{
+  --petrol:#2f5d72; --petrol-2:#24495a; --petrol-soft:#e1ecf1;
+  --ink:#16222a; --ink-2:#536570; --ink-3:#6c7c85;
+  --bg:#f2f5f7; --surface:#ffffff; --surface-2:#eef2f4; --line:#d3dce1; --line-2:#e3e9ec;
+  --ap:#e8862a; --ap-on:#1b1206; --ap-soft:#fdecd9; --ap-ink:#9c4d0a;
+  --ok:#1d8150; --ok-soft:#e1f3e8; --alert:#c5372f; --alert-soft:#fbe5e3; --warn:#c9930c; --warn-ink:#8a6200; --warn-soft:#fbf1d4;
+  --side-bg:#ffffff; --side-ink:#16222a; --side-ink-2:#536570; --side-hover:#eef2f4; --side-active:#eef2f4; --side-active-ink:#16222a;
+  --btn-bg:#16222a; --btn-ink:#ffffff;
+  --s-hoy:#97a5ad; --s-plat:#2f7fb5;
+  --line-3:#a9b7bf; --sombra:rgba(22,34,42,.16); --velo:rgba(22,34,42,.35);
+  color-scheme:light;
+}
+/* El logo es claro (pensado para fondo oscuro): en tema claro se oscurece. */
+:root[data-tema="claro"] .marca-top img,:root[data-tema="claro"] .menu-lat header img{filter:brightness(.16)}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{background:var(--bg)}
@@ -36,7 +52,7 @@ button,input,select{font:inherit;color:inherit}
 .app{min-height:calc(100vh - 52px)}
 .top{position:sticky;top:0;z-index:40;height:52px;display:flex;align-items:center;gap:12px;padding:0 14px;border-bottom:1px solid var(--line);background:var(--surface)}
 .burger{width:34px;height:34px;border-radius:6px;display:grid;place-items:center;border:1px solid var(--line);background:none;cursor:pointer;flex:none;transition:background .15s,border-color .15s}
-.burger:hover{background:var(--surface-2);border-color:#3b4b56}
+.burger:hover{background:var(--surface-2);border-color:var(--line-3)}
 .burger span{display:block;width:16px;height:2px;background:var(--ink);border-radius:1px;box-shadow:0 -5px 0 var(--ink),0 5px 0 var(--ink)}
 .marca-top{display:flex;align-items:center;height:100%;flex:none}
 .marca-top img{height:30px;width:auto;display:block}
@@ -45,9 +61,10 @@ button,input,select{font:inherit;color:inherit}
 .top .sp{flex:1}
 .um{position:relative}
 .avatar{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;color:var(--ink);background:none;cursor:pointer;flex:none;transition:background .15s,border-color .15s}
-.avatar:hover,.avatar[aria-expanded="true"]{background:var(--surface-2);border-color:#3b4b56}
+.avatar:hover,.avatar[aria-expanded="true"]{background:var(--surface-2);border-color:var(--line-3)}
 .avatar svg{width:18px;height:18px}
-.um-menu{position:absolute;right:0;top:42px;width:262px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:0 12px 30px #0009;z-index:45;overflow:hidden;transform-origin:top right;animation:um-in .14s ease-out}
+.tema svg{width:17px;height:17px}
+.um-menu{position:absolute;right:0;top:42px;width:262px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:0 12px 30px var(--sombra);z-index:45;overflow:hidden;transform-origin:top right;animation:um-in .14s ease-out}
 @keyframes um-in{from{opacity:0;transform:translateY(-4px) scale(.98)}}
 .um-h{display:flex;gap:10px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line)}
 .um-h .avatar{width:38px;height:38px;cursor:default}
@@ -57,7 +74,7 @@ button,input,select{font:inherit;color:inherit}
 .um-i:hover{background:var(--surface-2)}
 .um-i svg{width:15px;height:15px;color:var(--ink-2);flex:none}
 .um-sep{border-top:1px solid var(--line)}
-.scrim{position:fixed;inset:0;background:#0009;opacity:0;pointer-events:none;transition:opacity .2s;z-index:50}
+.scrim{position:fixed;inset:0;background:var(--velo);opacity:0;pointer-events:none;transition:opacity .2s;z-index:50}
 .menu-lat{position:fixed;top:0;left:0;bottom:0;width:290px;max-width:86vw;background:var(--surface);border-right:1px solid var(--line);transform:translateX(-102%);visibility:hidden;transition:transform .24s cubic-bezier(.22,1,.36,1),visibility 0s .24s;z-index:51;display:flex;flex-direction:column}
 .menu-open .scrim{opacity:1;pointer-events:auto}
 .menu-open .menu-lat{transform:none;visibility:visible;transition:transform .24s cubic-bezier(.22,1,.36,1),visibility 0s}
@@ -266,7 +283,7 @@ svg text{font-family:var(--f-sans)}
 .bars .gl{position:absolute;top:0;bottom:0;width:1px;background:var(--line-2)}
 
 /* ---------- drawer ---------- */
-.drawer-bg{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:60}
+.drawer-bg{position:fixed;inset:0;background:var(--velo);z-index:60}
 .drawer{position:fixed;top:0;right:0;bottom:0;width:min(460px,100%);background:var(--surface);z-index:61;overflow-y:auto;padding:calc(22px + env(safe-area-inset-top,0px)) 22px 28px;display:flex;flex-direction:column;gap:14px;border-left:1px solid var(--line)}
 .drawer ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:8px}
 
@@ -350,7 +367,7 @@ svg text{font-family:var(--f-sans)}
 .esq-p{height:260px}
 @media (prefers-reduced-motion:no-preference){ .esq{animation:esq-pulso 1.2s ease-in-out infinite alternate} }
 @keyframes esq-pulso{from{opacity:.55}to{opacity:1}}
-.aviso-flot{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:80;background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r);padding:10px 16px;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.35);animation:aviso 3.6s ease forwards}
+.aviso-flot{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:80;background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r);padding:10px 16px;font-size:13px;box-shadow:0 8px 24px var(--sombra);animation:aviso 3.6s ease forwards}
 @keyframes aviso{0%{opacity:0;transform:translate(-50%,6px)}8%,85%{opacity:1;transform:translate(-50%,0)}100%{opacity:0}}
 
 /* despacho: formulario y revisión */
