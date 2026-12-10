@@ -70,7 +70,7 @@ export default function Shell(
       <aside className="menu-lat" id="menu-lat" aria-label="Módulos" aria-hidden={!menu} inert={!menu}>
         <header>
           <button className="burger" type="button" aria-label="Cerrar menú" onClick={() => setMenu(false)}><span /></button>
-          <Image src="/kamca-nombre.png" alt="KAMCA" width={2524} height={964} style={{ height: 30, width: 'auto' }} />
+          <Image src="/kamca-logo.png" alt="KAMCA" width={1089} height={704} style={{ height: 54, width: 'auto' }} />
         </header>
         <div className="sub">Módulos</div>
         <nav className="nav" aria-label="Módulos">
@@ -78,7 +78,7 @@ export default function Shell(
             <Link key={m.ruta} href={'/' + m.ruta} aria-current={ruta === '/' + m.ruta ? 'page' : undefined}>
               <span className="n">{String(i + 1).padStart(2, '0')}</span>
               <span>{m.nombre}</span>
-              <span className="ap" style={{ fontSize: 10, padding: '2px 4px' }}>{m.ap}</span>
+              <span className="ap">{m.ap}</span>
             </Link>
           ))}
         </nav>
