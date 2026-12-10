@@ -49,6 +49,16 @@ for (const [t, h, w, api, f, v, br, ne, ton] of EXCEL) {
   ok(`TK ${t}: VCF ${v}, brutos ${br}, netos ${ne}, ${ton.toFixed(2)} t`,
     r.ok && r.vcf === v && r.bblBrutos === br && r.bblNetos === ne && Math.abs(r.toneladas - ton) < 1e-9);
 }
+// Segundo reporte: «Reporte Inventarios Planta 06NOV2026» (foto de la pantalla en la visita; toneladas con 2 decimales).
+const NOV = [
+  ['101', 55, 0, 18.5, 140, 25.43, 24.60, 3.69], ['102', 1330, 0, 15, 90, 611.71, 604.49, 92.77],
+  ['111', 684, 0, 19, 90, 49.89, 49.28, 7.36], ['112', 275, 0, 15, 140, 20.19, 19.55, 3.00],
+  ['103', 0, 0, 57, 83, 0, 0, 0], ['104', 4333, 10, 51, 80, 318.82, 314.90, 38.79], ['105', 625, 0, 50.2, 88, 45.5, 44.74, 5.54],
+];
+ok('reporte 06-NOV: los 7 tanques dan brutos, netos y toneladas del Excel', NOV.every(([t, h, w, api, f, br, ne, ton]) => {
+  const r = calcularMedicion(aforos[t], { alturaMm: h, aguaMm: w, api, tempF: f, metodoAgua: metodos[t] });
+  return r.ok && r.bblBrutos === br && r.bblNetos === ne && r.toneladas.toFixed(2) === ton.toFixed(2);
+}));
 const r101 = calcularMedicion(aforos['101'], { alturaMm: 2080, aguaMm: 0, api: 17, tempF: 140, metodoAgua: 'volumen' });
 ok('TK 101: 959,51 bl brutos / 928,61 bl netos / 140,59 t (fmt es-CO)', r101.ok && fmt(r101.bblBrutos) === '959,51' && fmt(r101.bblNetos) === '928,61' && fmt(r101.toneladas) === '140,59');
 ok('mediciones sembradas (009) = lo que calcula lib/inventario.ts', await (async () => {
