@@ -67,11 +67,11 @@ kbd{font:500 10.5px/1 var(--f-mono);color:var(--ink-3);border:1px solid var(--li
 
 /* menú lateral */
 .lat{background:var(--side-bg);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0;overflow:hidden;z-index:51}
-.lat-marca{height:52px;flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 12px 0 16px;border-bottom:1px solid var(--line)}
+.lat-marca{height:84px;flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 12px 0 16px;border-bottom:1px solid var(--line)}
 .lat-logo{display:flex;align-items:center;gap:10px;min-width:0;height:100%}
 .lat-logo .emb{width:28px;height:28px;flex:none;display:grid;place-items:center;border-radius:7px;background:var(--btn-bg);color:var(--btn-ink);font:700 16px/1 var(--f-cond);letter-spacing:-.02em}
-.lat-logo .nom{height:42px;width:auto}
-.plegado .lat-logo .nom{height:auto;width:40px}
+.lat-logo .nom{height:68px;width:auto}
+.plegado .lat-logo .nom{height:auto;width:52px}
 .lat-cerrar{display:none}
 .lat-planta{display:flex;align-items:center;gap:10px;margin:12px 10px 4px;padding:8px 10px;border:1px solid var(--line);border-radius:7px;background:var(--surface-2);min-width:0}
 .lat-planta b{display:block;font-size:14px;font-weight:600;white-space:nowrap}
@@ -189,7 +189,7 @@ kbd{font:500 10.5px/1 var(--f-mono);color:var(--ink-3);border:1px solid var(--li
   /* en el móvil el menú siempre se ve completo, aunque en escritorio esté plegado */
   .plegado .lat-marca{padding:0 12px 0 16px;justify-content:space-between}
   .plegado .lat-planta div,.plegado .lat-nav .tx{display:initial}
-  .plegado .lat-logo .nom{height:42px;width:auto}
+  .plegado .lat-logo .nom{height:68px;width:auto}
   .plegado .lat-planta{justify-content:flex-start;margin:12px 10px 4px;padding:8px 10px}
   .plegado .lat-gt,.plegado .lat-g:first-child .lat-gt{display:block;height:auto;padding:10px 10px 6px;margin:0;background:none;font-size:12px}
   .plegado .lat-nav a{justify-content:flex-start;padding:0 12px}
