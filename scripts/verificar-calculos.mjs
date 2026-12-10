@@ -66,3 +66,13 @@ const malo = (m) => !calcularMedicion(aforos['101'], { alturaMm: 2080, aguaMm: 0
 ok('rechaza mm con decimales, agua > altura, sobre la tabla, API y °F absurdos',
   malo({ alturaMm: 2080.5 }) && malo({ aguaMm: 3000 }) && malo({ aguaMm: -1 }) && malo({ alturaMm: 18267, aguaMm: 0 }) && malo({ api: 0 }) && malo({ api: 90 }) && malo({ tempF: 500 }) && malo({ api: NaN }));
 mem.close();
+
+// ---------- laboratorio de crudo (KAM-12) ----------
+import { evaluarMuestra, CRITERIOS_LAB } from '../lib/laboratorio.ts';
+const ev = (flashC, extra = {}, c) => evaluarMuestra({ flashC, aguaPct: 0.5, densidad15: 950, ...extra }, c);
+ok('flash 60 y 90 (límites inclusive) → conforme, tanque 101', ev(60).conforme && ev(60).destino === '101' && ev(90).conforme && ev(75).destino === '101');
+ok('flash 58 → reproceso, tanque 102 (caso de la visita)', !ev(58).conforme && ev(58).destino === '102' && ev(58).motivos.length === 1);
+ok('flash 59,9 y 90,1 → reproceso', ev(59.9).destino === '102' && ev(90.1).destino === '102');
+ok('sin límites de agua y densidad: no deciden y se informan', ev(75, { aguaPct: 40 }).conforme && ev(75).sinCriterio.join() === 'agua,densidad');
+ok('con límite de agua configurado, el agua decide', !ev(75, { aguaPct: 2 }, { ...CRITERIOS_LAB, aguaMaxPct: 1 }).conforme);
+ok('rechaza datos faltantes o imposibles', !ev(NaN).ok && !ev(75, { aguaPct: 120 }).ok && !ev(75, { densidad15: 95 }).ok);

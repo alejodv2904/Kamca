@@ -50,7 +50,8 @@ export type Accion =
   | 'parametros' | 'oc_enviar' | 'oc_aprobar' | 'oc_programar'
   | 'recepcion' | 'laboratorio' | 'balance' | 'despacho' | 'barcaza' | 'demo_reiniciar'
   | 'medicion'   // nivel de tanques en la medición de turno (6:00 y 18:00)
-  | 'porteria';  // registro de ingreso y salida de vehículos en portería
+  | 'porteria'   // registro de ingreso y salida de vehículos en portería
+  | 'reproceso'; // cerrar un reproceso de crudo
 
 const ESCRIBIR: Record<Accion, Rol[]> = {
   parametros: ['comercial'],
@@ -65,6 +66,7 @@ const ESCRIBIR: Record<Accion, Rol[]> = {
   demo_reiniciar: [], // solo gerencia / admin, y solo con la demo activa
   medicion: ['operador', 'produccion'],
   porteria: ['porteria'],
+  reproceso: ['laboratorio', 'produccion'],
 };
 
 const TODO: Rol[] = ['admin', 'gerencia'];

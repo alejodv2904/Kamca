@@ -9,6 +9,7 @@ import { permisoEscritura } from '@/lib/usuarios';
 
 // Tablas que la demo modifica. Usuarios y auditoría no se tocan.
 const TABLAS = [
+  'reprocesos', 'muestras_lab', // primero: apuntan a recepciones
   'recepciones', 'analisis_lab', 'balances', 'parametros_compra', 'ofertas',
   'ordenes_compra', 'mulas', 'despachos', 'barcaza_tanques', 'mediciones_tanque',
 ];
