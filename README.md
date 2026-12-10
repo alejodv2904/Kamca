@@ -51,6 +51,21 @@ solo cortesía. La tabla está en `lib/roles.ts`.
 - `app/(app)/<módulo>/` — cada módulo: `page.tsx` (servidor), componentes de cliente y `acciones.ts` (escrituras validadas en el servidor: la conciliación, la merma y el «conforme» se recalculan allí, no se confía en el navegador).
 - `auditoria` — cada inicio de sesión y cada escritura queda registrada.
 
+## Interfaz
+
+Estructura de aplicación de escritorio (`components/Shell.tsx`):
+
+- **Menú lateral fijo** con iconos, agrupado en General, Compra y logística,
+  Planta y Venta. Se pliega a solo iconos con el botón de abajo o `Ctrl/⌘ B`
+  (se recuerda en la cookie `kamca-lateral`). En pantallas de menos de 900 px
+  se abre encima con el botón de tres rayitas.
+- **Barra de herramientas**: miga de pan (planta › grupo › módulo), búsqueda,
+  tema claro/oscuro y menú del usuario.
+- **Paleta de comandos** (`Ctrl/⌘ K`, `components/Paleta.tsx`): escribir para
+  saltar a un módulo o cambiar el tema; no distingue tildes.
+- **Barra de estado** abajo: conexión, planta, rol y hora de Colombia.
+- En escritorio la ventana queda fija y solo se desplaza el área de trabajo.
+
 ## Pantallas de captura
 
 | Pantalla | Dónde | Quién escribe |

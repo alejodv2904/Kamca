@@ -3,22 +3,13 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { createContext, useContext, useEffect, useState, useTransition, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from 'react';
 import { reiniciarDemo } from '@/app/(app)/demo-acciones';
 import { salir } from '@/app/login/acciones';
-import { aplicarTema, type Tema } from '@/lib/tema';
+import { aplicarTema, guardarPlegado, type Tema } from '@/lib/tema';
+import { ICONO_MODULO, Icono } from './Iconos';
+import { Paleta, type Comando } from './Paleta';
 import { Tooltips } from './Tooltips';
-
-const Persona = (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" /></svg>
-);
-
-const Sol = (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg>
-);
-const Luna = (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" /></svg>
-);
 
 const Supuestos = createContext<() => void>(() => {});
 /** Botón que abre el panel «Supuestos a confirmar». */
@@ -29,99 +20,198 @@ export function BotonSupuestos({ children, className = 'btn ghost sm' }: { child
 
 export type ItemMenu = { ruta: string; nombre: string; ap: string };
 
+// Grupos del menú lateral, en el orden del recorrido del producto.
+const GRUPOS: [string, string[]][] = [
+  ['General', ['tablero', 'flujograma']],
+  ['Compra y logística', ['indicadores', 'compras', 'transporte']],
+  ['Planta', ['recepcion', 'laboratorio', 'inventario', 'produccion', 'barcaza']],
+  ['Venta', ['despacho', 'documentos']],
+];
+const grupoDe = (ruta: string) => GRUPOS.find((g) => g[1].includes(ruta))?.[0] ?? 'Módulos';
+
+// Último tramo de la ruta, para la miga de pan de las subpáginas.
+function subpagina(ruta: string) {
+  if (ruta.endsWith('/nuevo')) return 'Nuevo registro';
+  if (ruta.endsWith('/editar')) return 'Corregir';
+  return null;
+}
+
+const iniciales = (n: string) => n.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]!.toUpperCase()).join('') || '·';
+
+/** Reloj de la barra de estado, en hora de Colombia. Se pinta solo en el navegador (evita desajuste con el servidor). */
+function Reloj() {
+  const [ahora, setAhora] = useState<Date | null>(null);
+  useEffect(() => {
+    setAhora(new Date());
+    const t = setInterval(() => setAhora(new Date()), 20_000);
+    return () => clearInterval(t);
+  }, []);
+  if (!ahora) return <span className="mono">--:--</span>;
+  const f = new Intl.DateTimeFormat('es-CO', { timeZone: 'America/Bogota', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false });
+  return <span className="mono" title="Hora de Colombia">{f.format(ahora)}</span>;
+}
+
 export default function Shell(
-  { modulos, nombre, rol, reiniciar = false, tema: temaInicial = 'oscuro', children }:
-  { modulos: ItemMenu[]; nombre: string; rol: string; reiniciar?: boolean; tema?: Tema; children: ReactNode }
+  { modulos, nombre, rol, reiniciar = false, tema: temaInicial = 'oscuro', plegado: plegadoInicial = false, children }:
+  { modulos: ItemMenu[]; nombre: string; rol: string; reiniciar?: boolean; tema?: Tema; plegado?: boolean; children: ReactNode }
 ) {
   const ruta = usePathname();
   const router = useRouter();
   const [reiniciando, empezar] = useTransition();
   const [aviso, setAviso] = useState<string | null>(null);
-  const [menu, setMenu] = useState(false);
+  const [menu, setMenu] = useState(false);          // menú lateral en pantallas pequeñas
+  const [plegado, setPlegado] = useState(plegadoInicial); // menú lateral solo con iconos (escritorio)
   const [drawer, setDrawer] = useState(false);
   const [usr, setUsr] = useState(false);
+  const [paleta, setPaleta] = useState(false);
+  const [mac, setMac] = useState(false);
   const [tema, setTema] = useState<Tema>(temaInicial);
+  const main = useRef<HTMLElement>(null);
   const otroTema: Tema = tema === 'claro' ? 'oscuro' : 'claro';
   const dentro = (m: ItemMenu) => ruta === '/' + m.ruta || ruta.startsWith('/' + m.ruta + '/');
   const actual = modulos.find(dentro);
+  const sub = subpagina(ruta);
+
+  const cambiarTema = () => { aplicarTema(otroTema); setTema(otroTema); };
+  const plegar = () => { setPlegado(!plegado); guardarPlegado(!plegado); };
 
   // Al cambiar de módulo: cerrar el menú móvil y volver arriba.
-  useEffect(() => { setMenu(false); window.scrollTo(0, 0); }, [ruta]);
+  useEffect(() => { setMenu(false); main.current?.scrollTo(0, 0); window.scrollTo(0, 0); }, [ruta]);
   useEffect(() => {
-    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { setDrawer(false); setMenu(false); setUsr(false); } };
+    setMac(/Mac|iPhone|iPad/.test(navigator.platform));
+    const tecla = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { setDrawer(false); setMenu(false); setUsr(false); setPaleta(false); }
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setPaleta((p) => !p); }
+      if ((e.metaKey || e.ctrlKey) && e.key === 'b') { e.preventDefault(); document.querySelector<HTMLButtonElement>('.lat-plegar')?.click(); }
+    };
     const fuera = (e: MouseEvent) => { if (!(e.target as HTMLElement).closest('.um')) setUsr(false); };
-    document.addEventListener('keydown', esc);
+    document.addEventListener('keydown', tecla);
     document.addEventListener('mousedown', fuera);
-    return () => { document.removeEventListener('keydown', esc); document.removeEventListener('mousedown', fuera); };
+    return () => { document.removeEventListener('keydown', tecla); document.removeEventListener('mousedown', fuera); };
   }, []);
   useEffect(() => { document.body.classList.toggle('menu-open', menu); }, [menu]);
 
+  const mod = mac ? '⌘' : 'Ctrl';
+  const grupos = GRUPOS
+    .map(([g, rutas]) => [g, modulos.filter((m) => rutas.includes(m.ruta))] as const)
+    .filter(([, ms]) => ms.length > 0);
+  const sueltos = modulos.filter((m) => !GRUPOS.some((g) => g[1].includes(m.ruta)));
+  if (sueltos.length) grupos.push(['Módulos', sueltos]);
+
+  const comandos = useMemo<Comando[]>(() => [
+    ...grupos.flatMap(([g, ms]) => ms.map((m) => ({ id: m.ruta, grupo: 'Ir a · ' + g, nombre: m.nombre, icono: ICONO_MODULO[m.ruta], ir: '/' + m.ruta }))),
+    { id: 'tema', grupo: 'Acciones', nombre: 'Cambiar a tema ' + otroTema, icono: tema === 'claro' ? Icono.luna : Icono.sol, hacer: cambiarTema },
+    { id: 'plegar', grupo: 'Acciones', nombre: plegado ? 'Mostrar el menú lateral completo' : 'Plegar el menú lateral', icono: plegado ? Icono.desplegar : Icono.plegar, atajo: mod + ' B', hacer: plegar },
+    { id: 'supuestos', grupo: 'Acciones', nombre: 'Supuestos a confirmar', icono: Icono.supuestos, hacer: () => setDrawer(true) },
+  ], // eslint-disable-next-line react-hooks/exhaustive-deps
+  [modulos, tema, plegado, mod]);
+
   return (
     <Supuestos.Provider value={() => setDrawer(true)}>
-      <header className="top">
-        <button className="burger" type="button" aria-label="Abrir menú de módulos" aria-expanded={menu} aria-controls="menu-lat" onClick={() => setMenu(true)}><span /></button>
-        <Link href="/tablero" className="marca-top" aria-label="KAMCA, ir al tablero"><Image src="/kamca-nombre.png" alt="KAMCA" width={2524} height={964} priority style={{ height: 30, width: 'auto' }} /></Link>
-        <div className="crumb">Planta Mamonal · <b>{actual?.nombre ?? 'Tablero'}</b></div>
-        <div className="sp" />
-        <button className="avatar tema" type="button" aria-label={'Cambiar a tema ' + otroTema} title={'Tema ' + otroTema}
-          onClick={() => { aplicarTema(otroTema); setTema(otroTema); }}>{tema === 'claro' ? Luna : Sol}</button>
-        <div className="um">
-          <button className="avatar" type="button" aria-haspopup="menu" aria-expanded={usr} aria-label={'Usuario: ' + nombre} title={nombre} onClick={() => setUsr(!usr)}>{Persona}</button>
-          {usr && (
-            <div className="um-menu" role="menu">
-              <div className="um-h"><span className="avatar">{Persona}</span><div><b>{nombre}</b><span>{rol}</span></div></div>
-              <button className="um-i" type="button" role="menuitem" onClick={() => { setUsr(false); setDrawer(true); }}>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M9 11l2 2 4-4" /><rect x="4" y="4" width="16" height="16" rx="2" /></svg>Supuestos a confirmar
-              </button>
-              {reiniciar && (
-                <button className="um-i" type="button" role="menuitem" disabled={reiniciando} onClick={() => {
-                  if (!confirm('¿Reiniciar la demo? Se borran las recepciones, análisis, balances y cambios guardados, y vuelven los datos de ejemplo. Los usuarios se conservan.')) return;
-                  setUsr(false);
-                  empezar(async () => {
-                    const r = await reiniciarDemo();
-                    setAviso(r.ok ? 'Demo reiniciada: datos de ejemplo restaurados.' : r.error ?? 'No se pudo reiniciar.');
-                    if (r.ok) { router.push('/tablero'); router.refresh(); }
-                  });
-                }}>
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4" /></svg>{reiniciando ? 'Reiniciando…' : 'Reiniciar demo'}
-                </button>
-              )}
-              <div className="um-sep" />
-              <form action={salir}>
-                <button className="um-i" type="submit" role="menuitem">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10" /></svg>Cerrar sesión
-                </button>
-              </form>
-            </div>
-          )}
-        </div>
-      </header>
-
-      <div className="scrim" onClick={() => setMenu(false)} />
-      <aside className="menu-lat" id="menu-lat" aria-label="Módulos" aria-hidden={!menu} inert={!menu}>
-        <header>
-          <button className="burger" type="button" aria-label="Cerrar menú" onClick={() => setMenu(false)}><span /></button>
-          <Image src="/kamca-nombre.png" alt="KAMCA" width={2524} height={964} style={{ height: 30, width: 'auto' }} />
-        </header>
-        <div className="sub">Módulos</div>
-        <nav className="nav" aria-label="Módulos">
-          {modulos.map((m, i) => (
-            <Link key={m.ruta} href={'/' + m.ruta} aria-current={dentro(m) ? 'page' : undefined}>
-              <span className="n">{String(i + 1).padStart(2, '0')}</span>
-              <span>{m.nombre}</span>
-              <span className="ap" style={{ fontSize: 10, padding: '2px 4px' }}>{m.ap}</span>
+      <div className={'sw' + (plegado ? ' plegado' : '')}>
+        <div className="scrim" onClick={() => setMenu(false)} />
+        <aside className="lat" id="menu-lat" aria-label="Módulos">
+          <div className="lat-marca">
+            <Link href="/tablero" className="lat-logo" aria-label="KAMCA, ir al tablero">
+              <span className="emb" aria-hidden="true">K</span>
+              <Image src="/kamca-nombre.png" alt="KAMCA" width={2524} height={964} priority className="nom" />
             </Link>
-          ))}
-        </nav>
-        <footer>
-          <span>Planta Mamonal, Km 12 Cra. 56 No. 02-100 · Cartagena</span>
-          <span><span className="ap">AP</span>&nbsp; punto de automatización</span>
-        </footer>
-      </aside>
+            <button className="ib lat-cerrar" type="button" aria-label="Cerrar menú" onClick={() => setMenu(false)}>{Icono.cerrar}</button>
+          </div>
+          <div className="lat-planta">
+            <span className="pt-dot" />
+            <div><b>Planta Mamonal</b><span>Cartagena · Operaciones</span></div>
+          </div>
+          <nav className="lat-nav" aria-label="Módulos">
+            {grupos.map(([g, ms]) => (
+              <div className="lat-g" key={g}>
+                <div className="lat-gt">{g}</div>
+                {ms.map((m) => (
+                  <Link key={m.ruta} href={'/' + m.ruta} aria-current={dentro(m) ? 'page' : undefined} data-nombre={m.nombre} title={plegado ? m.nombre : undefined}>
+                    <span className="ic">{ICONO_MODULO[m.ruta]}</span>
+                    <span className="tx">{m.nombre}</span>
+                  </Link>
+                ))}
+              </div>
+            ))}
+          </nav>
+          <div className="lat-pie">
+            <button className="lat-plegar" type="button" onClick={plegar} title={(plegado ? 'Expandir menú' : 'Plegar menú') + ` (${mod} B)`} aria-label={plegado ? 'Expandir menú lateral' : 'Plegar menú lateral'}>
+              {plegado ? Icono.desplegar : Icono.plegar}<span className="tx">Plegar menú</span>
+            </button>
+          </div>
+        </aside>
 
-      <div className="app">
-        <main id="main"><div className="wrap">{children}</div></main>
+        <div className="area">
+          <header className="top">
+            <button className="ib burger" type="button" aria-label="Abrir menú de módulos" aria-expanded={menu} aria-controls="menu-lat" onClick={() => setMenu(true)}>{Icono.menu}</button>
+            <nav className="migas" aria-label="Ubicación">
+              <span className="m-1">Planta Mamonal</span>
+              <span className="sep">{Icono.chevron}</span>
+              {actual && <><span className="m-2">{grupoDe(actual.ruta)}</span><span className="sep">{Icono.chevron}</span></>}
+              {sub && actual
+                ? <><Link href={'/' + actual.ruta}>{actual.nombre}</Link><span className="sep">{Icono.chevron}</span><b>{sub}</b></>
+                : <b>{actual?.nombre ?? 'Tablero'}</b>}
+            </nav>
+            <div className="sp" />
+            <button className="buscar" type="button" onClick={() => setPaleta(true)} aria-label="Buscar módulo o acción">
+              {Icono.buscar}<span>Buscar módulo o acción…</span><kbd>{mod} K</kbd>
+            </button>
+            <button className="ib" type="button" aria-label={'Cambiar a tema ' + otroTema} title={'Tema ' + otroTema} onClick={cambiarTema}>
+              {tema === 'claro' ? Icono.luna : Icono.sol}
+            </button>
+            <div className="um">
+              <button className="usr" type="button" aria-haspopup="menu" aria-expanded={usr} aria-label={'Usuario: ' + nombre} onClick={() => setUsr(!usr)}>
+                <span className="ini">{iniciales(nombre)}</span>
+                <span className="usr-tx"><b>{nombre}</b><span>{rol}</span></span>
+              </button>
+              {usr && (
+                <div className="um-menu" role="menu">
+                  <div className="um-h"><span className="ini">{iniciales(nombre)}</span><div><b>{nombre}</b><span>{rol}</span></div></div>
+                  <button className="um-i" type="button" role="menuitem" onClick={() => { setUsr(false); setDrawer(true); }}>
+                    {Icono.supuestos}Supuestos a confirmar
+                  </button>
+                  {reiniciar && (
+                    <button className="um-i" type="button" role="menuitem" disabled={reiniciando} onClick={() => {
+                      if (!confirm('¿Reiniciar la demo? Se borran las recepciones, análisis, balances y cambios guardados, y vuelven los datos de ejemplo. Los usuarios se conservan.')) return;
+                      setUsr(false);
+                      empezar(async () => {
+                        const r = await reiniciarDemo();
+                        setAviso(r.ok ? 'Demo reiniciada: datos de ejemplo restaurados.' : r.error ?? 'No se pudo reiniciar.');
+                        if (r.ok) { router.push('/tablero'); router.refresh(); }
+                      });
+                    }}>
+                      {Icono.reiniciar}{reiniciando ? 'Reiniciando…' : 'Reiniciar demo'}
+                    </button>
+                  )}
+                  <div className="um-sep" />
+                  <form action={salir}>
+                    <button className="um-i" type="submit" role="menuitem">{Icono.salir}Cerrar sesión</button>
+                  </form>
+                </div>
+              )}
+            </div>
+          </header>
+
+          <main id="main" ref={main}><div className="wrap">{children}</div></main>
+
+          <footer className="estado" aria-label="Barra de estado">
+            <span className="est-ok"><i />En línea</span>
+            <span className="est-sep" />
+            <span>Planta Mamonal</span>
+            <span className="est-sep" />
+            <span>{rol}</span>
+            <span className="sp" />
+            <span className="est-ap"><span className="ap">AP</span> punto de automatización</span>
+            <span className="est-sep" />
+            <Reloj />
+            <span className="est-sep" />
+            <span className="mono">KAMCA v0.1</span>
+          </footer>
+        </div>
       </div>
+
+      {paleta && <Paleta comandos={comandos} cerrar={() => setPaleta(false)} />}
 
       {drawer && (
         <>
