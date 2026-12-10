@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { SELLOS_ORIGEN, conciliar, fmt, fmtS } from '@/lib/calculos';
 import { auditar, ejecutar } from '@/lib/db';
-import { exigirEscritura } from '@/lib/usuarios';
+import { permisoEscritura } from '@/lib/usuarios';
 
 export type DatosRecepcion = {
   llegada: string | null;
@@ -19,7 +19,9 @@ export type DatosRecepcion = {
  * si concilia, si los sellos coinciden— se calcula aquí, no se confía en el cliente.
  */
 export async function cerrarRecepcion(d: DatosRecepcion): Promise<{ ok: boolean; error?: string; resumen?: string }> {
-  const u = await exigirEscritura('recepcion');
+  const p = await permisoEscritura('recepcion');
+  if ('error' in p) return { ok: false, error: p.error };
+  const u = p.usuario;
   const nums = [d.lleno, d.tara, d.galones, d.api, d.tolerancia];
   if (!nums.every((n) => typeof n === 'number' && Number.isFinite(n))) return { ok: false, error: 'Complete pesos, galones, API y tolerancia.' };
   if (d.lleno <= d.tara || d.tara < 0) return { ok: false, error: 'El peso lleno debe ser mayor que la tara.' };

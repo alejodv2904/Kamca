@@ -40,6 +40,8 @@ solo cortesía. La tabla está en `lib/roles.ts`.
 ## Dónde está cada cosa
 
 - `lib/calculos.ts` — fórmulas y formato es-CO (compra, conciliación, barcaza). Lo usan servidor y navegador.
+- `lib/despacho.ts` — campos de la plantilla de cargue, validación y revisión (alertas que bloquean la emisión). Lo usan el formulario, el servidor, la ficha y el PDF.
+- `lib/pdf-despacho.ts` — remisión, guía y certificado de calidad en un solo PDF (`/despacho/<id>/pdf`, con `pdf-lib`). Sin emitir o con alertas sale marcado «BORRADOR».
 - `lib/db.ts`, `db/migraciones/` — acceso y esquema. `002_semilla.sql` trae las filas del prototipo; `ejemplo = 1` las marca como de muestra y el despacho del 30/09 a QUIMSAM es el único dato real.
 - `app/(app)/<módulo>/` — cada módulo: `page.tsx` (servidor), componentes de cliente y `acciones.ts` (escrituras validadas en el servidor: la conciliación, la merma y el «conforme» se recalculan allí, no se confía en el navegador).
 - `auditoria` — cada inicio de sesión y cada escritura queda registrada.
@@ -50,6 +52,20 @@ solo cortesía. La tabla está en `lib/roles.ts`.
 rayitas, Inicio en una pantalla, módulos unificados, Proveedores con solicitudes
 de ingreso y Configuración. Se abre con doble clic. `prototipo/CAMBIOS.md`
 explica cómo pasarla a esta app.
+
+## Demo en Vercel
+
+- **Reiniciar demo**: Administrador y Gerencia lo tienen en el menú del usuario
+  (arriba a la derecha). Borra recepciones, análisis, balances y cambios, y
+  vuelve a cargar la semilla `002`. Usuarios y auditoría se conservan. Solo
+  aparece con el acceso directo activo.
+- **Para que lo guardado no se pierda**, conecte una base Turso (plan
+  gratuito): cree la base (`turso db create kamca-demo`), saque la URL
+  (`turso db show kamca-demo --url`) y un token (`turso db tokens create
+  kamca-demo`), y póngalos en Vercel como `KAMCA_DB_URL` y `KAMCA_DB_TOKEN`.
+  Las migraciones se aplican solas al primer arranque. Sin esto, la base vive en
+  `/tmp` de cada instancia: lo guardado puede no verse en la siguiente visita.
+- Las horas se guardan en UTC y se muestran en hora de Colombia (`fmtFecha`).
 
 ## Lo que sigue siendo del prototipo
 

@@ -1,5 +1,5 @@
 import { Cabecera, Pill } from '@/components/ui';
-import { fmt, fmtS } from '@/lib/calculos';
+import { fmt, fmtFecha, fmtS } from '@/lib/calculos';
 import { recepciones } from '@/lib/datos';
 import { puedeEscribir } from '@/lib/roles';
 import { exigirModulo } from '@/lib/usuarios';
@@ -27,7 +27,7 @@ export default async function Recepcion() {
             <tbody>
               {hechas.map((r) => (
                 <tr key={r.id}>
-                  <td className="mono">{r.id}</td><td>{r.creado}</td><td>{r.llegada ?? '—'}</td>
+                  <td className="mono">{r.id}</td><td>{fmtFecha(r.creado)}</td><td>{r.llegada ?? '—'}</td>
                   <td className="r">{fmt(r.neto_kg, 0)}</td><td className="r">{fmt(r.galones, 0)}</td><td className="r">{fmt(r.api, 1)}</td>
                   <td className="r">{fmtS(r.dif_pct, 2)} %</td>
                   <td>{r.docs_ok ? '✓' : '✗'} · {r.sellos_ok ? '✓' : '✗'} · {r.cumple_spec ? '✓' : '✗'}</td>

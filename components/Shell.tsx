@@ -2,8 +2,9 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
+import { createContext, useContext, useEffect, useState, useTransition, type ReactNode } from 'react';
+import { reiniciarDemo } from '@/app/(app)/demo-acciones';
 import { salir } from '@/app/login/acciones';
 import { Tooltips } from './Tooltips';
 
@@ -21,13 +22,18 @@ export function BotonSupuestos({ children, className = 'btn ghost sm' }: { child
 export type ItemMenu = { ruta: string; nombre: string; ap: string };
 
 export default function Shell(
-  { modulos, nombre, rol, children }: { modulos: ItemMenu[]; nombre: string; rol: string; children: ReactNode }
+  { modulos, nombre, rol, reiniciar = false, children }:
+  { modulos: ItemMenu[]; nombre: string; rol: string; reiniciar?: boolean; children: ReactNode }
 ) {
   const ruta = usePathname();
+  const router = useRouter();
+  const [reiniciando, empezar] = useTransition();
+  const [aviso, setAviso] = useState<string | null>(null);
   const [menu, setMenu] = useState(false);
   const [drawer, setDrawer] = useState(false);
   const [usr, setUsr] = useState(false);
-  const actual = modulos.find((m) => ruta === '/' + m.ruta);
+  const dentro = (m: ItemMenu) => ruta === '/' + m.ruta || ruta.startsWith('/' + m.ruta + '/');
+  const actual = modulos.find(dentro);
 
   // Al cambiar de módulo: cerrar el menú móvil y volver arriba.
   useEffect(() => { setMenu(false); window.scrollTo(0, 0); }, [ruta]);
@@ -55,6 +61,19 @@ export default function Shell(
               <button className="um-i" type="button" role="menuitem" onClick={() => { setUsr(false); setDrawer(true); }}>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M9 11l2 2 4-4" /><rect x="4" y="4" width="16" height="16" rx="2" /></svg>Supuestos a confirmar
               </button>
+              {reiniciar && (
+                <button className="um-i" type="button" role="menuitem" disabled={reiniciando} onClick={() => {
+                  if (!confirm('¿Reiniciar la demo? Se borran las recepciones, análisis, balances y cambios guardados, y vuelven los datos de ejemplo. Los usuarios se conservan.')) return;
+                  setUsr(false);
+                  empezar(async () => {
+                    const r = await reiniciarDemo();
+                    setAviso(r.ok ? 'Demo reiniciada: datos de ejemplo restaurados.' : r.error ?? 'No se pudo reiniciar.');
+                    if (r.ok) { router.push('/tablero'); router.refresh(); }
+                  });
+                }}>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4" /></svg>{reiniciando ? 'Reiniciando…' : 'Reiniciar demo'}
+                </button>
+              )}
               <div className="um-sep" />
               <form action={salir}>
                 <button className="um-i" type="submit" role="menuitem">
@@ -75,7 +94,7 @@ export default function Shell(
         <div className="sub">Módulos</div>
         <nav className="nav" aria-label="Módulos">
           {modulos.map((m, i) => (
-            <Link key={m.ruta} href={'/' + m.ruta} aria-current={ruta === '/' + m.ruta ? 'page' : undefined}>
+            <Link key={m.ruta} href={'/' + m.ruta} aria-current={dentro(m) ? 'page' : undefined}>
               <span className="n">{String(i + 1).padStart(2, '0')}</span>
               <span>{m.nombre}</span>
               <span className="ap" style={{ fontSize: 10, padding: '2px 4px' }}>{m.ap}</span>
@@ -119,6 +138,7 @@ export default function Shell(
           </aside>
         </>
       )}
+      {aviso && <div className="aviso-flot" role="status" onAnimationEnd={() => setAviso(null)}>{aviso}</div>}
       <Tooltips />
     </Supuestos.Provider>
   );

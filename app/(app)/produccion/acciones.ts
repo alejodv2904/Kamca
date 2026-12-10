@@ -2,12 +2,14 @@
 
 import { revalidatePath } from 'next/cache';
 import { auditar, ejecutar } from '@/lib/db';
-import { exigirEscritura } from '@/lib/usuarios';
+import { permisoEscritura } from '@/lib/usuarios';
 
 export async function guardarBalance(d: {
   inicial: number; entradas: number; salidas: number; final: number;
 }): Promise<{ ok: boolean; error?: string }> {
-  const u = await exigirEscritura('balance');
+  const p = await permisoEscritura('balance');
+  if ('error' in p) return { ok: false, error: p.error };
+  const u = p.usuario;
   const v = [d.inicial, d.entradas, d.salidas, d.final];
   if (!v.every(Number.isFinite) || v.some((n) => n < 0) || d.entradas <= 0) return { ok: false, error: 'Revise las cantidades (toneladas, positivas).' };
   // La merma se calcula aquí; no se acepta la que mande el navegador.

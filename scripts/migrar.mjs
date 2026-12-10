@@ -11,8 +11,20 @@ const hechas = new Set((await db.execute('SELECT nombre FROM migraciones')).rows
 
 for (const archivo of readdirSync('db/migraciones').filter((f) => f.endsWith('.sql')).sort()) {
   if (hechas.has(archivo)) continue;
-  await db.executeMultiple(readFileSync(`db/migraciones/${archivo}`, 'utf8'));
-  await db.execute({ sql: 'INSERT INTO migraciones (nombre) VALUES (?)', args: [archivo] });
-  console.log('aplicada', archivo);
+  // Una transacción por archivo (igual que lib/migrar.ts): completa o nada.
+  const tx = await db.transaction('write');
+  try {
+    const ya = await tx.execute({ sql: 'SELECT 1 FROM migraciones WHERE nombre = ?', args: [archivo] });
+    if (ya.rows.length) { await tx.rollback(); continue; }
+    await tx.executeMultiple(readFileSync(`db/migraciones/${archivo}`, 'utf8'));
+    await tx.execute({ sql: 'INSERT INTO migraciones (nombre) VALUES (?)', args: [archivo] });
+    await tx.commit();
+    console.log('aplicada', archivo);
+  } catch (e) {
+    await tx.rollback().catch(() => {});
+    throw e;
+  } finally {
+    tx.close();
+  }
 }
 console.log('base al día:', url);
