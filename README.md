@@ -51,6 +51,26 @@ solo cortesía. La tabla está en `lib/roles.ts`.
 - `app/(app)/<módulo>/` — cada módulo: `page.tsx` (servidor), componentes de cliente y `acciones.ts` (escrituras validadas en el servidor: la conciliación, la merma y el «conforme» se recalculan allí, no se confía en el navegador).
 - `auditoria` — cada inicio de sesión y cada escritura queda registrada.
 
+## Pantallas de captura
+
+| Pantalla | Dónde | Quién escribe |
+|---|---|---|
+| Registrar viaje (tiquete de origen) | Transporte | logística, comercial |
+| Registrar llegada | Recepción · «Portería» | portería, recepción |
+| Recepción de la mula (asistente 3.1–3.11) | Recepción | recepción |
+| Tomar muestra · resultado · cerrar reproceso | Laboratorio | laboratorio (cerrar: también producción) |
+| Medición de turno (06:00 / 18:00) | Inventario | operador, producción |
+| Balance del día | Producción | producción |
+
+## Integraciones pendientes (dónde se conectan)
+
+Faltan los accesos de cada sistema externo; la plataforma ya tiene el punto donde entra cada dato:
+
+- **GPS de los transportistas** → hoy el viaje se crea a mano (`registrarViaje` en `app/(app)/transporte/acciones.ts`) y la tabla `mulas` es de ejemplo. Con la API: crear o actualizar `viajes` y posición/ETA desde el proveedor; la llegada puede marcarse sola por geocerca (`registrarLlegada`).
+- **Software de contabilidad / factura DIAN** → los despachos (`despachos`) y las recepciones (`recepciones`, con su OC) son los documentos a enviar; falta la API del proveedor contable.
+- **SCADA de Kamca** (controlador Schneider, red Modbus) → niveles (mm) y temperaturas por tanque entrarían como `mediciones_tanque` con `origen = 'scada'`, usando el mismo cálculo de `lib/inventario.ts`. Hoy las señales de nivel no son confiables (en la visita solo el 105 cuadraba con el sondeo), así que la medición manual sigue siendo la oficial; con la integración se pueden comparar SCADA y manual para detectar sensores dañados.
+- **Medidores de flujo del llenadero (FT-401A/B/C, t/h)** → si funcionan, darían los kilos de cada carga/descarga como respaldo de la báscula.
+
 ## Rediseño propuesto
 
 `prototipo/index.html` es la versión compacta de la interfaz: menú de tres

@@ -1,8 +1,10 @@
 import { Alerta, Aps, Cabecera, Ejemplo, Pill, PorConectar } from '@/components/ui';
 import { viajes as viajesReales } from '@/lib/cadena-datos';
 import { fmt, fmtFecha } from '@/lib/calculos';
-import { mulas, type Mula } from '@/lib/datos';
+import { mulas, ordenesCompra, type Mula } from '@/lib/datos';
+import { puedeEscribir } from '@/lib/roles';
 import { exigirModulo } from '@/lib/usuarios';
+import NuevoViaje from './NuevoViaje';
 
 export const metadata = { title: 'Transporte y GPS · KAMCA' };
 
@@ -47,14 +49,15 @@ function Mapa({ lista }: { lista: Mula[] }) {
 }
 
 export default async function Transporte() {
-  await exigirModulo('transporte');
-  const [lista, viajes] = await Promise.all([mulas(), viajesReales()]);
+  const u = await exigirModulo('transporte');
+  const [lista, viajes, ocs] = await Promise.all([mulas(), viajesReales(), ordenesCompra()]);
   return (
     <section className="mod">
       <Cabecera eyebrow="Módulo 04 · Transporte" titulo="Transporte y GPS" aps={['AP4', 'AP5', 'AP6']}>
         <p className="lede">Mulas en tránsito desde los pozos hacia Mamonal, con ETA y alertas de geocerca. Hoy el seguimiento es por llamadas (~2 h/día); con la integración GPS bastan 0,5 h/día.</p>
       </Cabecera>
       <div className="note">Todas las mulas, rutas y alertas de esta pantalla son <b>ejemplo</b>. El dato real de mulas en ruta queda <PorConectar /> a la API del GPS del transportador.</div>
+      {puedeEscribir(u.rol, 'viaje') && <NuevoViaje ordenes={ocs.filter((o) => o.estado === 3).map((o) => o.id)} />}
       <div className="panel">
         <div className="panel-h"><h2>Viajes de crudo</h2><p>Orden de compra → mula → llegada → laboratorio → recepción → tanque</p></div>
         {viajes.length === 0 ? <p className="small muted">Todavía no hay viajes registrados. Se registran desde una orden de compra con el transporte programado.</p> : (

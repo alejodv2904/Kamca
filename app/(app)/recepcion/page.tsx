@@ -1,16 +1,20 @@
 import { Cabecera, Pill } from '@/components/ui';
 import { fmt, fmtFecha, fmtS } from '@/lib/calculos';
-import { viajesEnPlanta } from '@/lib/cadena-datos';
+import { viajes as todosLosViajes } from '@/lib/cadena-datos';
 import { recepciones } from '@/lib/datos';
 import { puedeEscribir } from '@/lib/roles';
 import { exigirModulo } from '@/lib/usuarios';
 import Asistente from './Asistente';
+import Llegadas from './Llegadas';
 
 export const metadata = { title: 'Recepción · KAMCA' };
 
 export default async function Recepcion() {
   const u = await exigirModulo('recepcion');
-  const [hechas, enPlanta] = await Promise.all([recepciones(), viajesEnPlanta()]);
+  const [hechas, todos] = await Promise.all([recepciones(), todosLosViajes(100)]);
+  const enPlanta = todos.filter((v) => v.estado === 'en_planta');
+  const enRuta = todos.filter((v) => v.estado === 'en_ruta')
+    .map((v) => ({ id: v.id, placa: v.placa, oc: v.oc, galones: v.galones_origen, api: v.api_origen, conductor: v.conductor }));
   const viajes = enPlanta.map((v) => ({
     id: v.id, placa: v.placa, oc: v.oc, galones: v.galones_origen, api: v.api_origen, sellos: JSON.parse(v.sellos) as string[],
     lab: v.muestra ? { estado: v.muestra_estado ?? '', conforme: v.conforme == null ? null : !!v.conforme, destino: v.destino } : null,
@@ -21,6 +25,8 @@ export default async function Recepcion() {
         <p className="lede">Los pasos 3.1 a 3.11 en una sola pantalla de tablet. Hoy una mula tarda 260 min (4,3 h); con la plataforma, 150 min. La parte administrativa baja de 140 a 50 min.</p>
       </Cabecera>
       <div className="note">Pesos, galones y API vienen prellenados con las cifras del despacho del 30/09 (<b>ejemplo</b>) para mostrar el cálculo. En la operación real llegan del tiquete de origen (AP5) y de la báscula (AP9). Cambie cualquier valor y la conciliación se recalcula. Al cerrar, el servidor vuelve a calcularla y guarda la recepción.</div>
+
+      <Llegadas viajes={enRuta} puedeRegistrar={puedeEscribir(u.rol, 'porteria')} />
 
       <Asistente puedeCerrar={puedeEscribir(u.rol, 'recepcion')} viajes={viajes} />
 
