@@ -14,3 +14,10 @@ export function aplicarTema(tema: Tema) {
   else delete raiz.dataset.tema;
   document.cookie = `${COOKIE_TEMA}=${tema}; path=/; max-age=31536000; samesite=lax`;
 }
+
+// Menú lateral plegado (solo iconos) o abierto. También en cookie, por la misma razón.
+export const COOKIE_LATERAL = 'kamca-lateral';
+export const leerPlegado = (valor: string | undefined) => valor === 'plegado';
+export function guardarPlegado(plegado: boolean) {
+  document.cookie = `${COOKIE_LATERAL}=${plegado ? 'plegado' : 'abierto'}; path=/; max-age=31536000; samesite=lax`;
+}
