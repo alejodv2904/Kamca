@@ -6,10 +6,18 @@ import { usePathname, useRouter } from 'next/navigation';
 import { createContext, useContext, useEffect, useState, useTransition, type ReactNode } from 'react';
 import { reiniciarDemo } from '@/app/(app)/demo-acciones';
 import { salir } from '@/app/login/acciones';
+import { aplicarTema, type Tema } from '@/lib/tema';
 import { Tooltips } from './Tooltips';
 
 const Persona = (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" /></svg>
+);
+
+const Sol = (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg>
+);
+const Luna = (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" /></svg>
 );
 
 const Supuestos = createContext<() => void>(() => {});
@@ -22,8 +30,8 @@ export function BotonSupuestos({ children, className = 'btn ghost sm' }: { child
 export type ItemMenu = { ruta: string; nombre: string; ap: string };
 
 export default function Shell(
-  { modulos, nombre, rol, reiniciar = false, children }:
-  { modulos: ItemMenu[]; nombre: string; rol: string; reiniciar?: boolean; children: ReactNode }
+  { modulos, nombre, rol, reiniciar = false, tema: temaInicial = 'oscuro', children }:
+  { modulos: ItemMenu[]; nombre: string; rol: string; reiniciar?: boolean; tema?: Tema; children: ReactNode }
 ) {
   const ruta = usePathname();
   const router = useRouter();
@@ -32,6 +40,8 @@ export default function Shell(
   const [menu, setMenu] = useState(false);
   const [drawer, setDrawer] = useState(false);
   const [usr, setUsr] = useState(false);
+  const [tema, setTema] = useState<Tema>(temaInicial);
+  const otroTema: Tema = tema === 'claro' ? 'oscuro' : 'claro';
   const dentro = (m: ItemMenu) => ruta === '/' + m.ruta || ruta.startsWith('/' + m.ruta + '/');
   const actual = modulos.find(dentro);
 
@@ -53,6 +63,8 @@ export default function Shell(
         <Link href="/tablero" className="marca-top" aria-label="KAMCA, ir al tablero"><Image src="/kamca-nombre.png" alt="KAMCA" width={2524} height={964} priority style={{ height: 30, width: 'auto' }} /></Link>
         <div className="crumb">Planta Mamonal · <b>{actual?.nombre ?? 'Tablero'}</b></div>
         <div className="sp" />
+        <button className="avatar tema" type="button" aria-label={'Cambiar a tema ' + otroTema} title={'Tema ' + otroTema}
+          onClick={() => { aplicarTema(otroTema); setTema(otroTema); }}>{tema === 'claro' ? Luna : Sol}</button>
         <div className="um">
           <button className="avatar" type="button" aria-haspopup="menu" aria-expanded={usr} aria-label={'Usuario: ' + nombre} title={nombre} onClick={() => setUsr(!usr)}>{Persona}</button>
           {usr && (
