@@ -13,13 +13,16 @@ const TABLAS = [
   'ordenes_compra', 'mulas', 'despachos', 'barcaza_tanques',
 ];
 
-/** Deja los datos como recién instalados (semilla 002) para empezar una presentación limpia. */
+const SEMILLAS = ['002_semilla.sql', '005_despacho_semilla.sql'];
+
+/** Deja los datos como recién instalados (semillas 002 y 005) para empezar una presentación limpia. */
 export async function reiniciarDemo(): Promise<{ ok: boolean; error?: string }> {
   if (!accesoDirectoActivo()) return { ok: false, error: 'Solo disponible en modo demostración.' };
   const p = await permisoEscritura('demo_reiniciar');
   if ('error' in p) return { ok: false, error: p.error };
 
-  const semilla = readFileSync(join(process.cwd(), 'db', 'migraciones', '002_semilla.sql'), 'utf8');
+  // 002 crea las filas de ejemplo; 005 completa el despacho del 30/09 con todos sus campos.
+  const semilla = SEMILLAS.map((f) => readFileSync(join(process.cwd(), 'db', 'migraciones', f), 'utf8')).join('\n');
   const tx = await db.transaction('write');
   try {
     for (const t of TABLAS) await tx.execute(`DELETE FROM ${t}`);

@@ -1,12 +1,16 @@
+import Link from 'next/link';
 import { Aps, Cabecera, Pill, PorConectar } from '@/components/ui';
-import { ultimoDespacho } from '@/lib/datos';
+import { fmtFecha } from '@/lib/calculos';
+import { despachos, remisionesRepetidas } from '@/lib/datos';
+import { criticas, revisar } from '@/lib/despacho';
 import { exigirModulo } from '@/lib/usuarios';
 
 export const metadata = { title: 'Documentos · KAMCA' };
 
 export default async function Documentos() {
   await exigirModulo('documentos');
-  const d = await ultimoDespacho();
+  const [lista, repetidas] = await Promise.all([despachos(), remisionesRepetidas()]);
+  const d = lista[0];
   const generados = !!d?.documentos_generados;
   const pasos: [string, boolean][] = [
     ['Generada', generados], ['Firmada (certificado digital)', false], ['Enviada a la DIAN', false], ['Validada · CUFE', false], ['Enviada al cliente', false],
@@ -22,16 +26,23 @@ export default async function Documentos() {
         <div className="tile"><div className="k">Despacho 30/09</div><div className="v" style={{ fontSize: 22 }}>Salida ~13:00</div><div className="s">Hora de factura: <PorConectar /></div></div>
       </div>
       <div className="panel">
-        <div className="panel-h"><h2>Bandeja · despacho 30/09/2026</h2><p>QUIMSAM · orden de cargue 30037602</p></div>
+        <div className="panel-h"><h2>Bandeja de despachos</h2><p>Guía, remisión y certificado de calidad salen en un solo PDF del registro del despacho</p></div>
         <div className="tbl"><table>
-          <thead><tr><th>Documento</th><th>N.º</th><th>Origen del dato</th><th>Estado</th></tr></thead>
+          <thead><tr><th>Fecha</th><th>Cliente</th><th>Remisión</th><th>Guía</th><th>Revisión</th><th>Documentos</th><th>Factura DIAN</th><th></th></tr></thead>
           <tbody>
-            <tr><td>Plantilla control y calidad</td><td>—</td><td>Papel</td><td><Pill tono="alert">5 campos vacíos</Pill></td></tr>
-            <tr><td>Guía para transportar derivados</td><td><span className="mono">{d?.guia ?? '—'}</span></td><td>Papel · SICOM</td><td><Pill tono="alert">Código SICOM vacío</Pill></td></tr>
-            <tr><td>Remisión</td><td><span className="mono">{d?.remision ?? '—'}</span></td><td>Papel</td><td><Pill tono="warn">Escrita a mano como 684</Pill></td></tr>
-            <tr><td>Certificado de calidad</td><td><PorConectar /></td><td>No se emite hoy</td><td><Pill tono="neutral">Pendiente · AP10</Pill></td></tr>
-            <tr><td>Factura electrónica DIAN</td><td><PorConectar /></td><td>Facturación</td><td><Pill tono="neutral">Por conectar</Pill></td></tr>
-            {generados && <tr><td>Guía + remisión + factura (un solo registro)</td><td><span className="mono">{d?.remision}</span></td><td>Plataforma · despacho 30/09</td><td><Pill tono="info">Borrador generado</Pill></td></tr>}
+            {lista.map((x) => {
+              const c = criticas(revisar(x, { remisionRepetida: repetidas.has(x.remision) })).length;
+              return (
+                <tr key={x.id}>
+                  <td><Link href={`/despacho?id=${x.id}`}>{x.fecha.split('-').reverse().join('/')}</Link></td>
+                  <td>{x.cliente}</td><td className="mono">{x.remision}</td><td className="mono">{x.guia ?? '—'}</td>
+                  <td>{c ? <Pill tono="alert">{c} por resolver</Pill> : <Pill tono="ok">Completo</Pill>}</td>
+                  <td>{x.documentos_generados ? <Pill tono="info">Emitidos {fmtFecha(x.documentos_hora)}</Pill> : <Pill tono="neutral">Pendientes</Pill>}</td>
+                  <td><PorConectar /></td>
+                  <td><a href={`/despacho/${x.id}/pdf`} target="_blank" rel="noopener">{x.documentos_generados ? 'PDF' : 'Borrador'}</a></td>
+                </tr>
+              );
+            })}
           </tbody>
         </table></div>
       </div>

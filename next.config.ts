@@ -1,8 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  // Las migraciones se leen del disco al arrancar: que viajen con el despliegue.
-  outputFileTracingIncludes: { '/*': ['./db/migraciones/**/*'] },
+  // Las migraciones (al arrancar) y el logo (en el PDF del despacho) se leen del disco: que viajen con el despliegue.
+  outputFileTracingIncludes: { '/*': ['./db/migraciones/**/*', './public/kamca-logo.png'] },
 };
 
 export default nextConfig;

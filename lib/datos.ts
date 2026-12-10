@@ -1,6 +1,7 @@
 import 'server-only';
 import { consultar, consultarUna } from './db';
 import { PARAMETROS_EJEMPLO, type ParametrosCompra, type TanqueBarcaza } from './calculos';
+import type { Despacho } from './despacho';
 
 export async function parametrosCompra(): Promise<ParametrosCompra> {
   const f = await consultarUna<{ datos: string }>('SELECT datos FROM parametros_compra WHERE id = 1');
@@ -18,12 +19,15 @@ export type Mula = {
 };
 export const mulas = () => consultar<Mula>('SELECT id, origen, oc, progreso, eta, estado_clase, estado_txt FROM mulas ORDER BY id');
 
-export type Despacho = {
-  id: number; fecha: string; cliente: string; producto: string; remision: string; guia: string | null;
-  galones: number; kg_netos: number; api: number; base_60f: number; documentos_generados: number; real: number;
-};
+export type { Despacho } from './despacho';
 export const despachos = () => consultar<Despacho>('SELECT * FROM despachos ORDER BY fecha DESC, id DESC');
 export const ultimoDespacho = () => consultarUna<Despacho>('SELECT * FROM despachos ORDER BY fecha DESC, id DESC LIMIT 1');
+export const despachoPorId = (id: number) => consultarUna<Despacho>('SELECT * FROM despachos WHERE id = ?', [id]);
+/** Remisiones que aparecen en más de un despacho. */
+export async function remisionesRepetidas(): Promise<Set<string>> {
+  const f = await consultar<{ remision: string }>('SELECT remision FROM despachos GROUP BY remision HAVING COUNT(*) > 1');
+  return new Set(f.map((x) => x.remision));
+}
 
 export async function tanquesBarcaza(): Promise<(TanqueBarcaza & { ejemplo: number })[]> {
   const filas = await consultar<{

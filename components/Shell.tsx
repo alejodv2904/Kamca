@@ -32,7 +32,8 @@ export default function Shell(
   const [menu, setMenu] = useState(false);
   const [drawer, setDrawer] = useState(false);
   const [usr, setUsr] = useState(false);
-  const actual = modulos.find((m) => ruta === '/' + m.ruta);
+  const dentro = (m: ItemMenu) => ruta === '/' + m.ruta || ruta.startsWith('/' + m.ruta + '/');
+  const actual = modulos.find(dentro);
 
   // Al cambiar de módulo: cerrar el menú móvil y volver arriba.
   useEffect(() => { setMenu(false); window.scrollTo(0, 0); }, [ruta]);
@@ -93,7 +94,7 @@ export default function Shell(
         <div className="sub">Módulos</div>
         <nav className="nav" aria-label="Módulos">
           {modulos.map((m, i) => (
-            <Link key={m.ruta} href={'/' + m.ruta} aria-current={ruta === '/' + m.ruta ? 'page' : undefined}>
+            <Link key={m.ruta} href={'/' + m.ruta} aria-current={dentro(m) ? 'page' : undefined}>
               <span className="n">{String(i + 1).padStart(2, '0')}</span>
               <span>{m.nombre}</span>
               <span className="ap" style={{ fontSize: 10, padding: '2px 4px' }}>{m.ap}</span>
