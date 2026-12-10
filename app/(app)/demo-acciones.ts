@@ -9,8 +9,8 @@ import { permisoEscritura } from '@/lib/usuarios';
 
 // Tablas que la demo modifica. Usuarios y auditoría no se tocan.
 const TABLAS = [
-  'reprocesos', 'muestras_lab', // primero: apuntan a recepciones
-  'recepciones', 'analisis_lab', 'balances', 'parametros_compra', 'ofertas',
+  // En orden: primero las tablas que apuntan a otras.
+  'reprocesos', 'muestras_lab', 'recepciones', 'viajes', 'analisis_lab', 'balances', 'parametros_compra', 'ofertas',
   'ordenes_compra', 'mulas', 'despachos', 'barcaza_tanques', 'mediciones_tanque',
 ];
 
@@ -26,6 +26,8 @@ export async function reiniciarDemo(): Promise<{ ok: boolean; error?: string }> 
   const semilla = SEMILLAS.map((f) => readFileSync(join(process.cwd(), 'db', 'migraciones', f), 'utf8')).join('\n');
   const tx = await db.transaction('write');
   try {
+    // recepciones ↔ muestras_lab se apuntan entre sí: las llaves se revisan al cerrar, con todo ya borrado.
+    await tx.execute('PRAGMA defer_foreign_keys = ON');
     for (const t of TABLAS) await tx.execute(`DELETE FROM ${t}`);
     // Los números de registro vuelven a empezar en 1.
     await tx.execute({ sql: `DELETE FROM sqlite_sequence WHERE name IN (${TABLAS.map(() => '?').join(',')})`, args: TABLAS });

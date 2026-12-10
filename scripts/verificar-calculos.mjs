@@ -76,3 +76,30 @@ ok('flash 59,9 y 90,1 → reproceso', ev(59.9).destino === '102' && ev(90.1).des
 ok('sin límites de agua y densidad: no deciden y se informan', ev(75, { aguaPct: 40 }).conforme && ev(75).sinCriterio.join() === 'agua,densidad');
 ok('con límite de agua configurado, el agua decide', !ev(75, { aguaPct: 2 }, { ...CRITERIOS_LAB, aguaMaxPct: 1 }).conforme);
 ok('rechaza datos faltantes o imposibles', !ev(NaN).ok && !ev(75, { aguaPct: 120 }).ok && !ev(75, { densidad15: 95 }).ok);
+
+// ---------- cadena del crudo y balance automático (KAM-13) ----------
+import { balanceDia, inicioTurnoUtc, diaSiguiente } from '../lib/balance.ts';
+ok('06:00 de Cartagena = 11:00 UTC', inicioTurnoUtc('2026-12-09') === '2026-12-09 11:00:00');
+ok('día siguiente cruza mes y año', diaSiguiente('2026-12-31') === '2027-01-01' && diaSiguiente('2026-02-28') === '2026-03-01');
+const bal = balanceDia({
+  tanques: ['101', '102'], inicial: { 101: 140, 102: 120 }, final: { 101: 160, 102: 118 },
+  entradasKg: [33150, 32000], salidasKg: [14000], salidasSinRegistro: [],
+});
+ok('balance: 260 + 65,15 − 14 − 278 = 33,15 t de merma (50,88 %)',
+  bal.completo && Math.abs(bal.inicial - 260) < 1e-9 && Math.abs(bal.entradas - 65.15) < 1e-9 && Math.abs(bal.salidas - 14) < 1e-9
+  && Math.abs(bal.merma - 33.15) < 1e-9 && Math.abs(bal.mermaPct - 50.882578664620105) < 1e-9);
+const incompleto = balanceDia({ tanques: ['101', '102'], inicial: { 101: 140 }, final: { 101: 150, 102: 1 }, entradasKg: [], salidasKg: [], salidasSinRegistro: ['barcaza'] });
+ok('balance sin medición de un tanque: incompleto y dice cuál', !incompleto.completo && incompleto.faltan.length === 1 && incompleto.faltan[0].tanque === '102' && incompleto.faltan[0].cuando === 'inicial');
+ok('sin entradas no hay porcentaje; avisa salidas sin registro', incompleto.mermaPct === null && incompleto.avisos.some((a) => a.includes('barcaza')));
+ok('merma negativa genera aviso', balanceDia({ tanques: ['101'], inicial: { 101: 10 }, final: { 101: 20 }, entradasKg: [], salidasKg: [], salidasSinRegistro: [] }).avisos.some((a) => a.includes('negativa')));
+
+const mem2 = createClient({ url: ':memory:' });
+for (const f of readdirSync('db/migraciones').filter((x) => x.endsWith('.sql')).sort()) await mem2.executeMultiple(readFileSync(`db/migraciones/${f}`, 'utf8'));
+await mem2.execute("INSERT INTO viajes (oc, placa, galones_origen, api_origen) VALUES ('OC-ej-002', 'QOO869', 11000, 17)");
+await mem2.execute("INSERT INTO recepciones (docs_ok, sellos, sellos_ok, lleno_kg, tara_kg, neto_kg, galones, api, tolerancia, cumple_spec, esperado_kg, dif_pct, concilia_ok, viaje) VALUES (1,'[]',1,1,0,1,1,17,0.5,1,1,0,1,1)");
+let dupl = false;
+try { await mem2.execute("INSERT INTO recepciones (docs_ok, sellos, sellos_ok, lleno_kg, tara_kg, neto_kg, galones, api, tolerancia, cumple_spec, esperado_kg, dif_pct, concilia_ok, viaje) VALUES (1,'[]',1,1,0,1,1,17,0.5,1,1,0,1,1)"); } catch { dupl = true; }
+let ocMala = false;
+try { await mem2.execute("INSERT INTO viajes (oc, placa, galones_origen, api_origen) VALUES ('OC-no-existe', 'AAA111', 1, 1)"); } catch { ocMala = true; }
+ok('011: una sola recepción por viaje y el viaje exige OC existente', dupl && ocMala);
+mem2.close();

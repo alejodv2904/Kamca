@@ -42,13 +42,16 @@ export async function tanquesBarcaza(): Promise<(TanqueBarcaza & { ejemplo: numb
 export type Recepcion = {
   id: number; llegada: string | null; neto_kg: number; galones: number; api: number; dif_pct: number;
   concilia_ok: number; docs_ok: number; sellos_ok: number; cumple_spec: number; creado: string;
+  viaje: number | null; placa: string | null; tanque: string | null; oc: string | null;
 };
 export const recepciones = () =>
-  consultar<Recepcion>('SELECT id, llegada, neto_kg, galones, api, dif_pct, concilia_ok, docs_ok, sellos_ok, cumple_spec, creado FROM recepciones ORDER BY id DESC LIMIT 20');
+  consultar<Recepcion>(`SELECT r.id, r.llegada, r.neto_kg, r.galones, r.api, r.dif_pct, r.concilia_ok, r.docs_ok, r.sellos_ok, r.cumple_spec, r.creado,
+            r.viaje, r.placa, r.tanque, v.oc
+       FROM recepciones r LEFT JOIN viajes v ON v.id = r.viaje ORDER BY r.id DESC LIMIT 20`);
 
 export type AnalisisLab = { id: number; producto: string; color: string; api: number; temp_f: number; conforme: number; creado: string };
 export const analisisLab = () =>
   consultar<AnalisisLab>('SELECT id, producto, color, api, temp_f, conforme, creado FROM analisis_lab ORDER BY id DESC LIMIT 10');
 
-export type Balance = { id: number; inicial: number; entradas: number; salidas: number; final: number; merma: number; merma_pct: number; creado: string };
-export const balances = () => consultar<Balance>('SELECT id, inicial, entradas, salidas, final, merma, merma_pct, creado FROM balances ORDER BY id DESC LIMIT 10');
+export type Balance = { id: number; inicial: number; entradas: number; salidas: number; final: number; merma: number; merma_pct: number; creado: string; fecha: string | null; automatico: number };
+export const balances = () => consultar<Balance>('SELECT id, inicial, entradas, salidas, final, merma, merma_pct, creado, fecha, automatico FROM balances ORDER BY id DESC LIMIT 10');

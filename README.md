@@ -26,14 +26,14 @@ Comprobar el cálculo contra las cifras del prototipo: `npm run verificar`.
 | Rol | Entra a | Escribe |
 |---|---|---|
 | admin, gerencia | todo | todo (solo ellos aprueban órdenes de compra) |
-| comercial | tablero, indicadores, compras, transporte, despacho, documentos | parámetros de compra, enviar OC a aprobación, programar transporte |
-| logistica | transporte, recepción | programar transporte |
+| comercial | tablero, indicadores, compras, transporte, despacho, documentos | parámetros de compra, enviar OC a aprobación, programar transporte, registrar viajes |
+| logistica | transporte, recepción | programar transporte, registrar viajes de mulas |
 | recepcion | recepción, laboratorio, inventario | cerrar recepciones |
 | laboratorio | recepción, laboratorio, inventario, producción, despacho | guardar análisis, muestras de crudo y sus resultados, cerrar reprocesos |
 | produccion | laboratorio, inventario, producción, barcaza | guardar balances, API de tanques, medición de turno, cerrar reprocesos |
 | despacho | despacho, barcaza, documentos | generar documentos de despacho |
 | operador | laboratorio, inventario, producción, barcaza (solo mira laboratorio y producción) | medición de turno de tanques (6:00 y 18:00) |
-| porteria | recepción, despacho (solo mira) | registro de ingreso y salida de vehículos (`porteria`; la pantalla llega con KAM-11/13) |
+| porteria | recepción, despacho (solo mira) | registrar la llegada de las mulas (`porteria`, también recepción) |
 
 Todos ven Tablero y Flujograma. El permiso se exige en el servidor, en cada
 página (`exigirModulo`) y en cada acción (`exigirEscritura`); ocultar el menú es
@@ -44,6 +44,7 @@ solo cortesía. La tabla está en `lib/roles.ts`.
 - `lib/calculos.ts` — fórmulas y formato es-CO (compra, conciliación, barcaza). Lo usan servidor y navegador.
 - `lib/inventario.ts` — inventario de tanques: aforo (mm→bbl), VCF (ASTM D1250), barriles brutos y netos a 60 °F y toneladas, con el redondeo del Excel de Kamca. Puro. `lib/inventario-datos.ts` lee tanques, aforo y mediciones; `app/(app)/inventario/acciones.ts` trae `previsualizarMedicion` y `guardarMedicion` (permiso `medicion`, validan y calculan en el servidor).
 - `lib/laboratorio.ts` — crudo: criterios (flash point 60–90 °C inclusive; agua y densidad sin límite hasta que Kamca lo dé) y `evaluarMuestra` (conforme → tanque 101, si no → 102 y reproceso). Puro. `app/(app)/laboratorio/acciones.ts` trae `tomarMuestra` → `registrarResultado` → `cerrarReproceso`; `lib/laboratorio-datos.ts` lee muestras y reprocesos.
+- `lib/balance.ts` y `lib/cadena-datos.ts` — cadena del crudo (KAM-13): orden de compra → viaje de la mula (`transporte/acciones.ts`: `registrarViaje`, `registrarLlegada`) → muestra del viaje → recepción (el tanque 101/102 lo fija el laboratorio, aunque el resultado llegue después) → inventario → balance automático del día, de 06:00 a 06:00 (`produccion/acciones.ts`: `guardarBalanceAutomatico`). Las transferencias a la barcaza aún no se registran: el balance lo avisa.
 - `lib/despacho.ts` — campos de la plantilla de cargue, validación y revisión (alertas que bloquean la emisión). Lo usan el formulario, el servidor, la ficha y el PDF.
 - `lib/pdf-despacho.ts` — remisión, guía y certificado de calidad en un solo PDF (`/despacho/<id>/pdf`, con `pdf-lib`). Sin emitir o con alertas sale marcado «BORRADOR».
 - `lib/db.ts`, `db/migraciones/` — acceso y esquema. `002_semilla.sql` trae las filas del prototipo; `007`–`009` traen los tanques reales, sus tablas de aforo (generadas del Excel con `scripts/aforo-desde-excel.py`) y las mediciones del 09-DIC; `ejemplo = 1` las marca como de muestra y el despacho del 30/09 a QUIMSAM es el único dato real.

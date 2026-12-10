@@ -40,14 +40,23 @@ const aNumero = (v: unknown) => (typeof v === 'number' ? v : num(v));
 const texto = (v: unknown, max: number) => String(v ?? '').trim().slice(0, max);
 
 export async function tomarMuestra(d: {
-  origen: 'carrotanque' | 'tanque'; placa?: string; recepcion?: number; tanque?: string; tipoMuestra?: TipoMuestra; nota?: string;
+  origen: 'carrotanque' | 'tanque'; viaje?: number; placa?: string; recepcion?: number; tanque?: string; tipoMuestra?: TipoMuestra; nota?: string;
 }): Promise<Resultado<{ id: number }>> {
   const p = await permisoEscritura('laboratorio');
   if ('error' in p) return { ok: false, error: p.error };
   const tipo = d.tipoMuestra ?? 'compuesta';
   if (!TIPOS_MUESTRA.includes(tipo)) return { ok: false, error: 'Tipo de muestra inválido.' };
-  let placa: string | null = null, recepcion: number | null = null, tanque: string | null = null;
-  if (d.origen === 'carrotanque') {
+  let placa: string | null = null, recepcion: number | null = null, tanque: string | null = null, viaje: number | null = null;
+  if (d.origen === 'carrotanque' && d.viaje != null) {
+    // Muestra de una mula de la cadena (KAM-13): placa y recepción salen del viaje.
+    const v = Number.isInteger(d.viaje)
+      ? await consultarUna<{ placa: string; estado: string }>('SELECT placa, estado FROM viajes WHERE id = ?', [d.viaje]) : null;
+    if (!v) return { ok: false, error: 'El viaje no existe.' };
+    if (v.estado === 'en_ruta') return { ok: false, error: 'La mula todavía no ha llegado (portería no registró la llegada).' };
+    viaje = d.viaje!;
+    placa = v.placa;
+    recepcion = (await consultarUna<{ id: number }>('SELECT id FROM recepciones WHERE viaje = ?', [viaje]))?.id ?? null;
+  } else if (d.origen === 'carrotanque') {
     placa = texto(d.placa, 10).toUpperCase().replace(/[\s-]/g, '') || null;
     if (placa && !/^[A-Z0-9]{5,7}$/.test(placa)) return { ok: false, error: 'Placa inválida (ej. QOO869).' };
     if (d.recepcion != null) {
@@ -63,8 +72,8 @@ export async function tomarMuestra(d: {
   } else return { ok: false, error: 'Origen inválido (carrotanque o tanque).' };
 
   const g = await ejecutar(
-    'INSERT INTO muestras_lab (origen, recepcion, placa, tanque, tipo_muestra, nota, tomada_por) VALUES (?,?,?,?,?,?,?)',
-    [d.origen, recepcion, placa, tanque, tipo, texto(d.nota, 300) || null, p.usuario.id]
+    'INSERT INTO muestras_lab (origen, viaje, recepcion, placa, tanque, tipo_muestra, nota, tomada_por) VALUES (?,?,?,?,?,?,?,?)',
+    [d.origen, viaje, recepcion, placa, tanque, tipo, texto(d.nota, 300) || null, p.usuario.id]
   );
   const id = Number(g.idInsertado);
   await auditar(p.usuario.id, 'muestra_tomada', `#${id} ${d.origen} ${placa ?? tanque ?? 'recepción ' + recepcion} (${tipo})`);
@@ -101,6 +110,14 @@ export async function registrarResultado(d: {
       const i = await tx.execute({ sql: 'INSERT INTO reprocesos (muestra, tanque, motivo) VALUES (?,?,?)', args: [d.muestra, ev.destino, motivo ?? ''] });
       reproceso = Number(i.lastInsertRowid);
     }
+    // Cadena del crudo (KAM-13): la recepción de esa mula queda asignada al tanque que fija el
+    // laboratorio (101 o 102) y entra al inventario. Solo si aún no tenía tanque.
+    await tx.execute({
+      sql: `UPDATE recepciones SET tanque = ?, muestra = ?, cumple_spec = ?
+             WHERE tanque IS NULL AND (id = (SELECT recepcion FROM muestras_lab WHERE id = ?)
+                                       OR viaje = (SELECT viaje FROM muestras_lab WHERE id = ?))`,
+      args: [ev.destino, d.muestra, +ev.conforme, d.muestra, d.muestra],
+    });
     await tx.commit();
   } catch (e) {
     await tx.rollback().catch(() => {});

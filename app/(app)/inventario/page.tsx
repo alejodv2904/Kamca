@@ -1,5 +1,7 @@
 import { Aps, Cabecera, Pill, PorConectar, Real } from '@/components/ui';
 import { fmt, fmtFecha } from '@/lib/calculos';
+import { inicioTurnoUtc } from '@/lib/balance';
+import { entradasPorTanque } from '@/lib/cadena-datos';
 import { tanques, ultimasMediciones } from '@/lib/inventario-datos';
 import { exigirModulo } from '@/lib/usuarios';
 
@@ -13,7 +15,9 @@ const OPACIDAD: Record<string, number> = { crudo_especificacion: 0.85, crudo_rep
 
 export default async function Inventario() {
   await exigirModulo('inventario');
-  const [lista, medidas] = await Promise.all([tanques(), ultimasMediciones()]);
+  const hace7 = new Date(Date.now() - 7 * 86400_000).toLocaleDateString('en-CA', { timeZone: 'America/Bogota' });
+  const [lista, medidas, entradas] = await Promise.all([tanques(), ultimasMediciones(), entradasPorTanque(inicioTurnoUtc(hace7))]);
+  const entro = new Map(entradas.map((e) => [e.tanque, e]));
   const ultima = new Map(medidas.map((m) => [m.tanque, m]));
   const confirmar = lista.filter((t) => t.por_confirmar);
   const h = 130, top = 20;
@@ -60,7 +64,7 @@ export default async function Inventario() {
       <div className="panel">
         <div className="panel-h"><h2>Última medición por tanque</h2><Aps list={['AP13']} /></div>
         <div className="tbl"><table>
-          <thead><tr><th>Tanque</th><th>Producto</th><th>Fecha</th><th className="r">Altura mm</th><th className="r">Agua mm</th><th className="r">API</th><th className="r">Temp. °F</th><th className="r">VCF</th><th className="r">Bl brutos</th><th className="r">Bl netos 60 °F</th><th className="r">Toneladas</th><th className="r">Días de inventario</th></tr></thead>
+          <thead><tr><th>Tanque</th><th>Producto</th><th>Fecha</th><th className="r">Altura mm</th><th className="r">Agua mm</th><th className="r">API</th><th className="r">Temp. °F</th><th className="r">VCF</th><th className="r">Bl brutos</th><th className="r">Bl netos 60 °F</th><th className="r">Toneladas</th><th className="r">Entradas 7 días</th><th className="r">Días de inventario</th></tr></thead>
           <tbody>
             {lista.map((t) => {
               const m = ultima.get(t.id);
@@ -74,6 +78,7 @@ export default async function Inventario() {
                     <td className="r">{fmt(m.api, 1)}</td><td className="r">{fmt(m.temp_f, 0)}</td><td className="r">{fmt(m.vcf, 4)}</td>
                     <td className="r">{fmt(m.bbl_brutos)}</td><td className="r"><b>{fmt(m.bbl_netos)}</b></td><td className="r"><b>{fmt(m.toneladas)}</b></td>
                   </> : <td colSpan={9}>{t.activo ? <Pill tono="warn">Sin medición</Pill> : <Pill tono="neutral">No se mide (por confirmar)</Pill>}</td>}
+                  <td className="r">{entro.has(t.id) ? <>{fmt(entro.get(t.id)!.toneladas)} t<div className="small muted">{entro.get(t.id)!.recepciones} recepción(es)</div></> : '—'}</td>
                   <td className="r"><PorConectar /></td>
                 </tr>
               );
