@@ -1,6 +1,10 @@
 import { Alerta, Aps, Cabecera, Ejemplo, Pill, PorConectar } from '@/components/ui';
-import { mulas, type Mula } from '@/lib/datos';
+import { viajes as viajesReales } from '@/lib/cadena-datos';
+import { fmt, fmtFecha } from '@/lib/calculos';
+import { mulas, ordenesCompra, type Mula } from '@/lib/datos';
+import { puedeEscribir } from '@/lib/roles';
 import { exigirModulo } from '@/lib/usuarios';
+import NuevoViaje from './NuevoViaje';
 
 export const metadata = { title: 'Transporte y GPS · KAMCA' };
 
@@ -45,14 +49,35 @@ function Mapa({ lista }: { lista: Mula[] }) {
 }
 
 export default async function Transporte() {
-  await exigirModulo('transporte');
-  const lista = await mulas();
+  const u = await exigirModulo('transporte');
+  const [lista, viajes, ocs] = await Promise.all([mulas(), viajesReales(), ordenesCompra()]);
   return (
     <section className="mod">
       <Cabecera eyebrow="Módulo 04 · Transporte" titulo="Transporte y GPS" aps={['AP4', 'AP5', 'AP6']}>
         <p className="lede">Mulas en tránsito desde los pozos hacia Mamonal, con ETA y alertas de geocerca. Hoy el seguimiento es por llamadas (~2 h/día); con la integración GPS bastan 0,5 h/día.</p>
       </Cabecera>
       <div className="note">Todas las mulas, rutas y alertas de esta pantalla son <b>ejemplo</b>. El dato real de mulas en ruta queda <PorConectar /> a la API del GPS del transportador.</div>
+      {puedeEscribir(u.rol, 'viaje') && <NuevoViaje ordenes={ocs.filter((o) => o.estado === 3).map((o) => o.id)} />}
+      <div className="panel">
+        <div className="panel-h"><h2>Viajes de crudo</h2><p>Orden de compra → mula → llegada → laboratorio → recepción → tanque</p></div>
+        {viajes.length === 0 ? <p className="small muted">Todavía no hay viajes registrados. Se registran desde una orden de compra con el transporte programado.</p> : (
+          <div className="tbl"><table>
+            <thead><tr><th>Viaje</th><th>OC</th><th>Placa</th><th className="r">Tiquete</th><th>Llegada</th><th>Laboratorio</th><th>Recepción</th><th>Tanque</th></tr></thead>
+            <tbody>
+              {viajes.map((v) => (
+                <tr key={v.id}>
+                  <td className="mono">{v.id}</td><td className="mono">{v.oc}</td><td className="mono">{v.placa}</td>
+                  <td className="r">{fmt(v.galones_origen, 0)} gal · API {fmt(v.api_origen, 1)}</td>
+                  <td>{v.estado === 'en_ruta' ? <Pill tono="info">En ruta</Pill> : fmtFecha(v.llegada)}</td>
+                  <td>{!v.muestra ? '—' : v.muestra_estado === 'en_analisis' ? <Pill tono="info">En análisis</Pill> : <Pill tono={v.conforme ? 'ok' : 'alert'}>{v.conforme ? 'Conforme' : 'Reproceso'}</Pill>}</td>
+                  <td>{v.recepcion ? <span className="mono">{v.recepcion}</span> : '—'}</td>
+                  <td className="mono">{v.tanque ?? (v.recepcion ? 'espera lab.' : '—')}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table></div>
+        )}
+      </div>
       <div className="grid g-main">
         <div className="panel" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           <div className="panel-h" style={{ margin: 0 }}><h2>Mulas en ruta</h2><Ejemplo /></div>

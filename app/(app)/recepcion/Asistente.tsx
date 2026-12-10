@@ -31,7 +31,15 @@ function Campo(
   );
 }
 
-export default function Asistente({ puedeCerrar }: { puedeCerrar: boolean }) {
+/** Mula en planta, con su tiquete de origen y la última muestra de laboratorio (KAM-13). */
+export type ViajeEnPlanta = {
+  id: number; placa: string; oc: string; galones: number; api: number; sellos: string[];
+  lab: { estado: string; conforme: boolean | null; destino: string | null } | null;
+};
+
+export default function Asistente({ puedeCerrar, viajes = [] }: { puedeCerrar: boolean; viajes?: ViajeEnPlanta[] }) {
+  const [viajeId, setViajeId] = useState<number | null>(null);
+  const viaje = viajes.find((v) => v.id === viajeId) ?? null;
   const [paso, setPaso] = useState(0);
   const [placa, setPlaca] = useState('Mula ej. 1');
   const [oc, setOc] = useState('OC-ej-001');
@@ -41,7 +49,6 @@ export default function Asistente({ puedeCerrar }: { puedeCerrar: boolean }) {
   const [sellos, setSellos] = useState([...SELLOS_ORIGEN]);
   const [t, setT] = useState({ lleno: '52.070', tara: '18.920', api: '50,0', temp: '89', gal: '11.260', tol: '0,50', agua: '' });
   const [spec, setSpec] = useState(true);
-  const [tanque, setTanque] = useState('TK-C1 · crudo');
   const [resultado, setResultado] = useState<{ ok: boolean; texto: string } | null>(null);
   const [pendiente, empezar] = useTransition();
 
@@ -52,11 +59,24 @@ export default function Asistente({ puedeCerrar }: { puedeCerrar: boolean }) {
   const neto = lleno - tara, dr = DR(api);
   const c = conciliar(neto, gal, api, tol);
   const docsOk = docs.every(Boolean);
-  const sellosOk = SELLOS_ORIGEN.every((s, i) => sellos[i].trim() === s);
+  // Con viaje, los sellos esperados son los de su tiquete; sin viaje, los del ejemplo.
+  const esperados = viaje ? viaje.sellos : SELLOS_ORIGEN;
+  const sellosOk = esperados.length > 0 && esperados.every((s, i) => (sellos[i] ?? '').trim() === s);
+  const labListo = !!viaje?.lab && viaje.lab.estado === 'terminada';
+  const cumple = viaje ? labListo && !!viaje.lab!.conforme : spec;
+  const elegirViaje = (id: number | null) => {
+    const v = viajes.find((x) => x.id === id) ?? null;
+    setViajeId(v ? v.id : null);
+    setResultado(null);
+    if (!v) { setSellos([...SELLOS_ORIGEN]); return; }
+    setPlaca(v.placa); setOc(v.oc);
+    setSellos(v.sellos.map(() => ''));
+    setT((x) => ({ ...x, gal: fmt(v.galones, 0), api: fmt(v.api, 1) }));
+  };
 
   const estado: string[] = [
     llegada ? 'ok' : '', docsOk ? 'ok' : 'alert', sellosOk ? 'ok' : 'alert', docsOk && sellosOk ? 'ok' : 'alert',
-    isNaN(lleno) ? '' : 'ok', isNaN(api) ? '' : 'ok', spec ? 'ok' : 'alert', 'ok', isNaN(tara) ? '' : 'ok',
+    isNaN(lleno) ? '' : 'ok', isNaN(api) ? '' : 'ok', viaje && !labListo ? '' : cumple ? 'ok' : 'alert', 'ok', isNaN(tara) ? '' : 'ok',
     c.valido ? 'ok' : '', c.valido ? (c.dentro ? 'ok' : 'alert') : '',
   ];
 
@@ -68,7 +88,7 @@ export default function Asistente({ puedeCerrar }: { puedeCerrar: boolean }) {
   const avanzar = () => {
     if (!ultimo) { setPaso(paso + 1); return; }
     empezar(async () => {
-      const r = await cerrarRecepcion({ llegada, docs, sellos, lleno, tara, galones: gal, api, tolerancia: tol, cumpleSpec: spec });
+      const r = await cerrarRecepcion({ llegada, docs, sellos, lleno, tara, galones: gal, api, tolerancia: tol, cumpleSpec: spec, viaje: viaje?.id ?? null });
       setResultado({ ok: r.ok, texto: r.ok ? r.resumen! : r.error! });
     });
   };
@@ -90,7 +110,12 @@ export default function Asistente({ puedeCerrar }: { puedeCerrar: boolean }) {
           <div className="wstep">
             <div className="panel-h" style={{ margin: 0 }}><h2>3.1 Llegada y registro en portería</h2><Aps list={['AP7']} /></div>
             <div className="fgrid">
-              <Campo id="r-placa" etiqueta="Placa del cabezote" valor={placa} onChange={setPlaca} ejemplo />
+              <div className="fld"><label htmlFor="r-viaje">Mula en planta (viaje)</label>
+                <div className="inp"><select id="r-viaje" value={viajeId ?? ''} onChange={(e) => elegirViaje(e.target.value ? Number(e.target.value) : null)}>
+                  <option value="">Sin viaje · ejemplo (no entra al inventario)</option>
+                  {viajes.map((v) => <option key={v.id} value={v.id}>{v.placa} · {v.oc} · viaje {v.id}</option>)}
+                </select></div></div>
+              <Campo id="r-placa" etiqueta="Placa del cabezote" valor={placa} onChange={setPlaca} ejemplo={!viaje} />
               <Campo id="r-oc" etiqueta="Orden de compra" valor={oc} onChange={setOc} />
               <Campo id="r-cita" etiqueta="Cita programada" valor={cita} onChange={setCita} ejemplo />
               <div className="fld"><label>Hora de llegada</label>
@@ -123,15 +148,16 @@ export default function Asistente({ puedeCerrar }: { puedeCerrar: boolean }) {
           <div className="wstep">
             <div className="panel-h" style={{ margin: 0 }}><h2>3.3 Sellos de origen vs sellos encontrados</h2><Aps list={['AP8']} /></div>
             <div className="tbl"><table>
-              <thead><tr><th>#</th><th>Sello en tiquete de origen <Ejemplo /></th><th>Sello encontrado</th><th>Resultado</th></tr></thead>
+              <thead><tr><th>#</th><th>Sello en tiquete de origen {!viaje && <Ejemplo />}</th><th>Sello encontrado</th><th>Resultado</th></tr></thead>
               <tbody>
-                {SELLOS_ORIGEN.map((s, i) => {
-                  const ok = sellos[i].trim() === s;
+                {esperados.length === 0 && <tr><td colSpan={4} className="small muted">El tiquete de este viaje no trae sellos.</td></tr>}
+                {esperados.map((s, i) => {
+                  const ok = (sellos[i] ?? '').trim() === s;
                   return (
                     <tr key={s}>
                       <td>{i + 1}</td><td className="mono">{s}</td>
                       <td><div className="inp" style={{ maxWidth: 150 }}>
-                        <input value={sellos[i]} inputMode="numeric" aria-label={`Sello encontrado ${i + 1}`}
+                        <input value={sellos[i] ?? ''} inputMode="numeric" aria-label={`Sello encontrado ${i + 1}`}
                           onChange={(e) => setSellos(sellos.map((v, j) => (j === i ? e.target.value : v)))} />
                       </div></td>
                       <td>{ok ? <span className="seal-ok">✓ coincide</span> : <span className="seal-bad">✗ no coincide</span>}</td>
@@ -181,12 +207,17 @@ export default function Asistente({ puedeCerrar }: { puedeCerrar: boolean }) {
         {paso === 6 && (
           <div className="wstep">
             <div className="panel-h" style={{ margin: 0 }}><h2>3.7 ¿Cumple especificación?</h2><Aps list={['AP10']} /></div>
-            <div className="seg" role="radiogroup" aria-label="Cumple especificación">
-              <label><input type="radio" name="r-spec" checked={spec} onChange={() => setSpec(true)} /> Sí, cumple</label>
-              <label><input type="radio" name="r-spec" checked={!spec} onChange={() => setSpec(false)} /> No cumple</label>
-            </div>
-            {caja(spec, 'Cumple. Continúa a descarga.', 'No cumple: rechazo o descuento al proveedor.')}
-            <p className="small muted">Los límites de aceptación de crudo están <PorConectar>[por definir]</PorConectar> con Laboratorio; mientras tanto la decisión es manual.</p>
+            {viaje ? (labListo
+              ? caja(cumple, `Cumple (flash point en rango). Va al tanque ${viaje.lab!.destino}.`, `No cumple: va al tanque ${viaje.lab!.destino} y queda un reproceso abierto.`)
+              : <div className="note">{viaje.lab ? 'La muestra de esta mula está en análisis' : 'Laboratorio todavía no ha tomado la muestra de esta mula'}. Puede cerrar la recepción: el tanque (101 o 102) se asigna solo cuando llegue el resultado.</div>
+            ) : <>
+              <div className="seg" role="radiogroup" aria-label="Cumple especificación">
+                <label><input type="radio" name="r-spec" checked={spec} onChange={() => setSpec(true)} /> Sí, cumple</label>
+                <label><input type="radio" name="r-spec" checked={!spec} onChange={() => setSpec(false)} /> No cumple</label>
+              </div>
+              {caja(spec, 'Cumple. Continúa a descarga.', 'No cumple: rechazo o descuento al proveedor.')}
+              <p className="small muted">Sin viaje la decisión es manual. Con una mula de la cadena la decide el laboratorio (flash point 60–90 °C).</p>
+            </>}
           </div>
         )}
 
@@ -194,8 +225,8 @@ export default function Asistente({ puedeCerrar }: { puedeCerrar: boolean }) {
           <div className="wstep">
             <div className="panel-h" style={{ margin: 0 }}><h2>3.8 Descarga a tanque</h2></div>
             <div className="fgrid">
-              <div className="fld"><label htmlFor="r-tk">Tanque destino <Ejemplo /></label>
-                <div className="inp"><select id="r-tk" value={tanque} onChange={(e) => setTanque(e.target.value)}><option>TK-C1 · crudo</option><option>TK-C2 · crudo</option></select></div></div>
+              <div className="fld"><label>Tanque destino</label>
+                <div style={{ padding: '7px 0' }}>{!viaje ? 'Sin viaje: no se asigna tanque' : labListo ? <b>{viaje.lab!.destino === '101' ? '101 · crudo en especificación' : '102 · crudo en reproceso'}</b> : 'Lo asigna el laboratorio (101 si cumple, 102 si no)'}</div></div>
               <div className="fld"><label>Duración</label><div style={{ padding: '7px 0' }}>60 min (física, no cambia)</div></div>
             </div>
           </div>

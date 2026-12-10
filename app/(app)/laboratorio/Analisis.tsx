@@ -3,6 +3,7 @@
 import { useState, useTransition } from 'react';
 import { Ejemplo, Pill, PorConectar, Real } from '@/components/ui';
 import { DR, densidad15, fAC, fmt, num } from '@/lib/calculos';
+import { vcf } from '@/lib/inventario';
 import { guardarAnalisis } from './acciones';
 
 export default function Analisis({ puedeGuardar }: { puedeGuardar: boolean }) {
@@ -40,7 +41,7 @@ export default function Analisis({ puedeGuardar }: { puedeGuardar: boolean }) {
           <div className="out-row"><span>Temperatura en °C</span><b>{isNaN(tf) ? '—' : fmt(fAC(tf), 1) + ' °C'}</b></div>
           <div className="out-row"><span>Densidad relativa 60/60 °F = 141,5 / (131,5 + API)</span><b>{hayApi ? fmt(dr, 4) : '—'}</b></div>
           <div className="out-row"><span>Densidad a 15 °C</span><b>{hayApi ? `${fmt(d15, 1)} kg/m³ (${fmt(d15 / 1000, 4)} g/cm³)` : '—'}</b></div>
-          <div className="out-row"><span>Factor de corrección de volumen (VCF)</span><b><PorConectar>[por conectar · ASTM D1250]</PorConectar></b></div>
+          <div className="out-row"><span>Factor de corrección de volumen (VCF)</span><b>{hayApi && api > 0 && api <= 85 && !isNaN(tf) ? fmt(vcf(api, tf), 4) : '—'}</b></div>
         </div>
         <div className={`decision ${hayApi ? (ok ? 'ok' : 'alert') : ''}`}>
           {!hayApi ? <span className="small">Ingrese el API</span> : (
@@ -60,7 +61,7 @@ export default function Analisis({ puedeGuardar }: { puedeGuardar: boolean }) {
             {msg && <span className="small" role="status" style={{ marginLeft: 10 }}>{msg}</span>}
           </div>
         )}
-        <p className="small muted">Densidad a 15 °C ≈ densidad relativa × 999,0 kg/m³ (agua a 60 °F). En producción se calcula con API MPMS 11.1 / ASTM D1250, que también da el VCF para llevar galones a 60 °F.</p>
+        <p className="small muted">Densidad a 15 °C ≈ densidad relativa × 999,0 kg/m³ (agua a 60 °F). El VCF (para llevar galones a 60 °F) usa ASTM D1250 con las mismas constantes del Excel de inventario de Kamca.</p>
       </form>
 
       <div className="panel" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
