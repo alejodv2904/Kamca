@@ -51,6 +51,8 @@ export default async function Tablero({ searchParams }: { searchParams: Promise<
   const vigentes = mediciones.filter((m) => activos.has(m.tanque));
   const tonCrudo = vigentes.filter((m) => String(activos.get(m.tanque)).startsWith('crudo')).reduce((a, m) => a + m.toneladas, 0);
   const tonTotal = vigentes.reduce((a, m) => a + m.toneladas, 0);
+  const capPlanta = tPlanta.reduce((a, t) => a + (t.capacidad_nominal_bl ?? 0), 0);
+  const blPlanta = vigentes.filter((m) => tPlanta.find((t) => t.id === m.tanque)?.capacidad_nominal_bl).reduce((a, m) => a + m.bbl_netos, 0);
   const ultima = vigentes.map((m) => `${m.fecha} ${m.turno ?? ''}`.trim()).sort().at(-1) ?? '';
   const ultimaMed = ultima.slice(0, 10).split('-').reverse().join('/') + ultima.slice(10);
   const r = calc(p);
@@ -107,6 +109,7 @@ export default async function Tablero({ searchParams }: { searchParams: Promise<
             <>
               <div className="v">{fmt(tonTotal, 1)} <small>t</small></div>
               <div className="s">{fmt(tonCrudo, 1)} t de crudo · {vigentes.length} tanques medidos · última medición {ultimaMed}</div>
+              {capPlanta > 0 && <div className="s">{fmt(blPlanta, 0)} bl de {fmt(capPlanta, 0)} bl de capacidad ({fmt((blPlanta / capPlanta) * 100, 0)} %)</div>}
             </>
           ) : <div className="s">Sin mediciones de turno registradas.</div>}
         </div>

@@ -140,4 +140,7 @@ ok('012: un manifiesto no se repite por transportadora', dup);
 let malTipo = false;
 try { await m3.execute("INSERT INTO novedades_viaje (viaje, tipo) SELECT id, 'fiesta' FROM viajes LIMIT 1"); } catch { malTipo = true; }
 ok('012: novedad solo con tipo conocido', malTipo);
+const cap = (await m3.execute('SELECT id, capacidad_nominal_bl c FROM tanques')).rows;
+ok('013: capacidad total de planta = 20.000 bl (2 × 8.000 + 5 × 800)', cap.reduce((a, r) => a + (r.c ?? 0), 0) === 20000
+  && ['103', '104', '105', '111', '112'].every((id) => cap.find((r) => r.id === id)?.c === 800));
 m3.close();

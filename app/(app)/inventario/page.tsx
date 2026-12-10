@@ -23,13 +23,38 @@ export default async function Inventario() {
   const hora = Number(new Date().toLocaleString('en-US', { hour: 'numeric', hour12: false, timeZone: 'America/Bogota' })) % 24;
   const medibles = lista.filter((t) => t.activo && t.altura_max_mm != null)
     .map((t) => ({ id: t.id, producto: PRODUCTO[t.rol_planta], apiAnterior: ultima.get(t.id)?.api ?? null }));
+  // Capacidad de almacenamiento: suma de capacidades nominales (20.000 bl según la visita del 10-DIC).
+  const conCapacidad = lista.filter((t) => t.capacidad_nominal_bl);
+  const capTotal = conCapacidad.reduce((a, t) => a + (t.capacidad_nominal_bl ?? 0), 0);
+  const blActual = conCapacidad.reduce((a, t) => a + (ultima.get(t.id)?.bbl_netos ?? 0), 0);
+  const tonActual = lista.reduce((a, t) => a + (ultima.get(t.id)?.toneladas ?? 0), 0);
   const h = 130, top = 20;
   return (
     <section className="mod">
       <Cabecera eyebrow="Producción" titulo="Inventario de tanques" aps={['AP12', 'AP13']}>
         Nivel, barriles a 60 °F y toneladas por tanque desde la medición de turno (6:00 y 18:00) y la tabla de aforo de cada tanque, con la misma fórmula del Excel de Kamca (ASTM D1250).
       </Cabecera>
-      <Nota tono="warn">Tanques, tablas de aforo y fórmula vienen del «Reporte inventarios tanques 09-DIC-2026» de Kamca. El nivel del dibujo es el porcentaje de la altura de la tabla de aforo, no de la capacidad nominal (solo se conoce la de los tanques 101 y 102).</Nota>
+      <Nota tono="warn">Tanques, tablas de aforo y fórmula vienen del «Reporte inventarios tanques 09-DIC-2026» de Kamca. El nivel del dibujo es el porcentaje de la altura de la tabla de aforo. Capacidades nominales de la visita del 10-DIC: 8.000 bl el 101 y el 102, unos 800 bl cada tanque pequeño.</Nota>
+      {capTotal > 0 && (
+        <div className="tiles">
+          <div className="tile">
+            <div className="k">Capacidad de almacenamiento <Real /></div>
+            <div className="v">{fmt(capTotal, 0)} <small>bl</small></div>
+            <div className="s">{conCapacidad.length} tanques con capacidad nominal</div>
+          </div>
+          <div className="tile">
+            <div className="k">Inventario actual <Aps list={['AP12']} /></div>
+            <div className="v">{fmt(blActual, 0)} <small>bl netos</small></div>
+            <div className="s">{fmt(tonActual, 1)} t · última medición de cada tanque</div>
+          </div>
+          <div className="tile">
+            <div className="k">Ocupación de planta</div>
+            <div className="v">{fmt((blActual / capTotal) * 100, 0)} <small>%</small></div>
+            <div className="meter" role="img" aria-label={`${fmt((blActual / capTotal) * 100, 0)} % de ocupación`}><i style={{ width: `${Math.min(100, (blActual / capTotal) * 100).toFixed(2)}%` }} /></div>
+            <div className="s">Espacio libre ≈ {fmt(Math.max(0, capTotal - blActual), 0)} bl</div>
+          </div>
+        </div>
+      )}
       {confirmar.length > 0 && (
         <Seccion titulo="Tanques por confirmar" resumen={<>{confirmar.length} tanques · {confirmar.map((t) => t.id).join(', ')} (KAM-19)</>} className="sec-warn">
           <ul className="small" style={{ margin: 0, paddingLeft: 18 }}>{confirmar.map((t) => <li key={t.id}><b>Tanque {t.id}</b> — {t.nota}</li>)}</ul>
