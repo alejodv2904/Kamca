@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { Aps, Cabecera, Pill, Real } from '@/components/ui';
+import { Aps, Cabecera, Pill, Real, Nota } from '@/components/ui';
 import { DR, fmt, fmtFecha } from '@/lib/calculos';
 import { despachos, remisionesRepetidas } from '@/lib/datos';
 import {
@@ -96,8 +96,8 @@ export default async function Despacho({ searchParams }: { searchParams: Promise
   const escribe = puedeEscribir(u.rol, 'despacho');
 
   const cabecera = (
-    <Cabecera eyebrow="Módulo 09 · Venta de nafta" titulo="Despacho de nafta" aps={['AP7', 'AP9', 'AP10', 'AP11', 'AP15', 'AP16']}>
-      <p className="lede">La plantilla &quot;Control y calidad – Proceso de cargue&quot; en digital. Lo vacío o inconsistente se marca en rojo y bloquea la emisión de guía, remisión y certificado.</p>
+    <Cabecera eyebrow="Venta de nafta" titulo="Despacho de nafta" aps={['AP7', 'AP9', 'AP10', 'AP11', 'AP15', 'AP16']}>
+      La plantilla &quot;Control y calidad – Proceso de cargue&quot; en digital. Lo vacío o inconsistente se marca en rojo y bloquea la emisión de guía, remisión y certificado.
     </Cabecera>
   );
   if (!lista.length) {
@@ -162,7 +162,7 @@ export default async function Despacho({ searchParams }: { searchParams: Promise
             {escribe && <Link className="btn ghost sm" href={`/despacho/${d.id}/editar`}>{crit.length ? 'Completar y corregir' : 'Editar'}</Link>}
           </div>
         </div>
-        <Ficha d={d} alertas={alertas} />
+        <div className="sheet-b"><Ficha d={d} alertas={alertas} /></div>
       </div>
 
       <div className="grid g-calc">
@@ -174,9 +174,9 @@ export default async function Despacho({ searchParams }: { searchParams: Promise
             <ul className="rev-lista">{alertas.map((a, i) => <li key={i} className={a.nivel}>{a.texto}</li>)}</ul>
           )}
           {generados ? (
-            <div className="note"><b>Documentos emitidos</b> el {fmtFecha(d.documentos_hora)}. La factura electrónica sale de aquí cuando se conecte la DIAN <span className="pc">[por conectar]</span>.</div>
+            <Nota><b>Documentos emitidos</b> el {fmtFecha(d.documentos_hora)}. La factura electrónica sale de aquí cuando se conecte la DIAN <span className="pc">[por conectar]</span>.</Nota>
           ) : crit.length ? (
-            <div className="note alert"><b>Emisión bloqueada.</b> {escribe ? 'Use «Completar y corregir» para resolver las alertas rojas.' : 'Quien despacha debe resolver las alertas rojas.'}</div>
+            <Nota tono="alert"><b>Emisión bloqueada.</b> {escribe ? 'Use «Completar y corregir» para resolver las alertas rojas.' : 'Quien despacha debe resolver las alertas rojas.'}</Nota>
           ) : null}
           <div className="acciones-desp">
             <BotonGenerar id={d.id} generados={generados} puede={escribe} bloqueos={crit.length} />

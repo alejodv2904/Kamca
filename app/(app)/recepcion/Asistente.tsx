@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { Aps, Ejemplo, PorConectar } from '@/components/ui';
+import { Aps, Ejemplo, PorConectar, Nota, Plegable } from '@/components/ui';
 import { DR, SELLOS_ORIGEN, conciliar, fmt, fmtS, num } from '@/lib/calculos';
 import { cerrarRecepcion } from './acciones';
 
@@ -175,7 +175,7 @@ export default function Asistente({ puedeCerrar, viajes = [] }: { puedeCerrar: b
             <div className="panel-h" style={{ margin: 0 }}><h2>3.4 ¿Documentos y sellos OK?</h2><Aps list={['AP8']} /></div>
             {caja(docsOk && sellosOk, 'Documentos completos y sellos coinciden. Continúa a báscula.',
               `${!docsOk ? 'Falta documentación. ' : ''}${!sellosOk ? 'Hay sellos que no coinciden. ' : ''}Retener vehículo, acta de novedad y aviso a Logística.`)}
-            <p className="small muted">La decisión se toma sola con los pasos 3.2 y 3.3. Si es &quot;No&quot;: retener el vehículo, levantar acta de novedad y avisar a Logística y Comercial.</p>
+            <Plegable className="small muted">La decisión se toma sola con los pasos 3.2 y 3.3. Si es &quot;No&quot;: retener el vehículo, levantar acta de novedad y avisar a Logística y Comercial.</Plegable>
           </div>
         )}
 
@@ -249,7 +249,7 @@ export default function Asistente({ puedeCerrar, viajes = [] }: { puedeCerrar: b
               <Campo id="r-gal" etiqueta="Galones según origen (a 60 °F)" valor={t.gal} onChange={fijar('gal')} onBlur={reformatear('gal', 0)} unidad="gal" d={0} ejemplo />
               <Campo id="r-tol" etiqueta="Tolerancia" valor={t.tol} onChange={fijar('tol')} onBlur={reformatear('tol', 2)} unidad="%" d={2} />
             </div>
-            <div className="note">Masa esperada = gal × 3,78541 L/gal × 141,5 / (131,5 + API). Diferencia = (neto báscula − esperada) / esperada. 45 min → 5 min.</div>
+            <Nota>Masa esperada = gal × 3,78541 L/gal × 141,5 / (131,5 + API). Diferencia = (neto báscula − esperada) / esperada. 45 min → 5 min.</Nota>
           </div>
         )}
 

@@ -21,8 +21,8 @@ export default async function Produccion({ searchParams }: { searchParams: Promi
   const r = calc(p);
   return (
     <section className="mod">
-      <Cabecera eyebrow="Módulo 08 · Producción" titulo="Producción y balance de masa" aps={['AP14']}>
-        <p className="lede">El balance diario sale solo de las mediciones de turno, las recepciones y los despachos: inventario inicial + entradas − salidas − inventario final = merma. Hoy toma 3 h en Excel; con la plataforma, 10 min.</p>
+      <Cabecera eyebrow="Producción" titulo="Producción y balance de masa" aps={['AP14']}>
+        El balance diario sale solo de las mediciones de turno, las recepciones y los despachos: inventario inicial + entradas − salidas − inventario final = merma. Hoy toma 3 h en Excel; con la plataforma, 10 min.
       </Cabecera>
       <Balance b={b} hoy={hoy} puedeGuardar={puedeEscribir(u.rol, 'balance')} costo={{ merma: r.merma, costo: r.costo }}
         recepcionesDentro={{ dentro: recs.filter((x) => x.concilia_ok).length, total: recs.length }} />

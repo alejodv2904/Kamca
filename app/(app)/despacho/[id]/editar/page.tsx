@@ -16,7 +16,7 @@ export default async function EditarDespacho({ params }: { params: Promise<{ id:
   return (
     <section className="mod">
       <Cabecera eyebrow="Despacho · corregir" titulo={`Remisión ${d.remision} · ${d.cliente}`}>
-        <p className="lede">Complete lo que falta y corrija lo que no cuadra. Cada cambio queda en la auditoría.</p>
+        Complete lo que falta y corrija lo que no cuadra. Cada cambio queda en la auditoría.
       </Cabecera>
       <Formulario inicial={d} />
     </section>

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { Aps } from '@/components/ui';
+import { Aps, Nota } from '@/components/ui';
 import { conciliar, fmt, fmtS, DR } from '@/lib/calculos';
 import { galonesA60 } from '@/lib/despacho';
 import { generarDocumentos } from './acciones';
@@ -29,11 +29,11 @@ export function Conciliacion({ kg, galones, api, tempF, tol }: { kg: number; gal
             <label><input type="radio" name="dz-base" checked={!brutos} onChange={() => setBrutos(false)} /> {fmt(galones, 0)} gal a 60 °F</label>
             <label><input type="radio" name="dz-base" checked={brutos} onChange={() => setBrutos(true)} /> Brutos a {fmt(tempF, 0)} °F</label>
           </div>
-          <div className="note warn">
+          <Nota tono="warn">
             {brutos
               ? <><b>{alt.dentro ? 'Dentro' : 'Fuera'} de tolerancia.</b> Si los {fmt(galones, 0)} gal fueran brutos a {fmt(tempF, 0)} °F, el neto a 60 °F sería ≈ {fmt(gal, 0)} gal y la báscula mostraría {fmtS(alt.dif, 2)} % frente a lo esperado.</>
               : <><b>Advertencia 60 °F.</b> La diferencia de {fmtS(c.dif, 2)} % solo vale si los galones ya están corregidos a 60 °F; la temperatura medida fue {fmt(tempF, 0)} °F. El factor exacto sale de ASTM D1250 <span className="pc">[por conectar]</span>.</>}
-          </div>
+          </Nota>
         </>
       )}
     </div>

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { Ejemplo, Pill, PorConectar, Real } from '@/components/ui';
+import { Ejemplo, Pill, PorConectar, Real, Plegable } from '@/components/ui';
 import { DR, densidad15, fAC, fmt, num } from '@/lib/calculos';
 import { vcf } from '@/lib/inventario';
 import { guardarAnalisis } from './acciones';
@@ -61,7 +61,7 @@ export default function Analisis({ puedeGuardar }: { puedeGuardar: boolean }) {
             {msg && <span className="small" role="status" style={{ marginLeft: 10 }}>{msg}</span>}
           </div>
         )}
-        <p className="small muted">Densidad a 15 °C ≈ densidad relativa × 999,0 kg/m³ (agua a 60 °F). El VCF (para llevar galones a 60 °F) usa ASTM D1250 con las mismas constantes del Excel de inventario de Kamca.</p>
+        <Plegable className="small muted">Densidad a 15 °C ≈ densidad relativa × 999,0 kg/m³ (agua a 60 °F). El VCF (para llevar galones a 60 °F) usa ASTM D1250 con las mismas constantes del Excel de inventario de Kamca.</Plegable>
       </form>
 
       <div className="panel" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>

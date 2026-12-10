@@ -1,5 +1,6 @@
 'use client';
 
+import { Plegable } from '@/components/ui';
 import { useState, useTransition } from 'react';
 import { Aviso } from '@/components/Campos';
 import { fmt } from '@/lib/calculos';
@@ -78,7 +79,7 @@ export default function MedicionTurno({ tanques, hoy, turnoSugerido }: { tanques
           {pendiente ? 'Procesando…' : `Guardar ${llenas.length || ''} medición(es)`}</button>
         <Aviso r={r} />
       </div>
-      <p className="small muted">Solo se procesan las filas con altura, API y temperatura. El API se propone con el de la última medición. Una corrección es una medición nueva del mismo turno: vale la última.</p>
+      <Plegable className="small muted">Solo se procesan las filas con altura, API y temperatura. El API se propone con el de la última medición. Una corrección es una medición nueva del mismo turno: vale la última.</Plegable>
     </div>
   );
 }

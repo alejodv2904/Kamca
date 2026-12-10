@@ -1,4 +1,4 @@
-import { Cabecera, Pill } from '@/components/ui';
+import { Cabecera, Pill, Nota } from '@/components/ui';
 import { fmt, fmtFecha, fmtS } from '@/lib/calculos';
 import { viajes as todosLosViajes } from '@/lib/cadena-datos';
 import { recepciones } from '@/lib/datos';
@@ -21,10 +21,10 @@ export default async function Recepcion() {
   }));
   return (
     <section className="mod">
-      <Cabecera eyebrow="Módulo 05 · Recepción en planta" titulo="Recepción de crudo por mula" aps={['AP7', 'AP8', 'AP9', 'AP10', 'AP11']}>
-        <p className="lede">Los pasos 3.1 a 3.11 en una sola pantalla de tablet. Hoy una mula tarda 260 min (4,3 h); con la plataforma, 150 min. La parte administrativa baja de 140 a 50 min.</p>
+      <Cabecera eyebrow="Recepción en planta" titulo="Recepción de crudo por mula" aps={['AP7', 'AP8', 'AP9', 'AP10', 'AP11']}>
+        Los pasos 3.1 a 3.11 en una sola pantalla de tablet. Hoy una mula tarda 260 min (4,3 h); con la plataforma, 150 min. La parte administrativa baja de 140 a 50 min.
       </Cabecera>
-      <div className="note">Pesos, galones y API vienen prellenados con las cifras del despacho del 30/09 (<b>ejemplo</b>) para mostrar el cálculo. En la operación real llegan del tiquete de origen (AP5) y de la báscula (AP9). Cambie cualquier valor y la conciliación se recalcula. Al cerrar, el servidor vuelve a calcularla y guarda la recepción.</div>
+      <Nota>Pesos, galones y API vienen prellenados con las cifras del despacho del 30/09 (<b>ejemplo</b>) para mostrar el cálculo. En la operación real llegan del tiquete de origen (AP5) y de la báscula (AP9). Cambie cualquier valor y la conciliación se recalcula. Al cerrar, el servidor vuelve a calcularla y guarda la recepción.</Nota>
 
       <Llegadas viajes={enRuta} puedeRegistrar={puedeEscribir(u.rol, 'porteria')} />
 

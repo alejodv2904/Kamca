@@ -1,4 +1,4 @@
-import { Alerta, Aps, Cabecera, Ejemplo, Pill, PorConectar } from '@/components/ui';
+import { Alerta, Aps, Cabecera, Ejemplo, Pill, PorConectar, Nota } from '@/components/ui';
 import { viajes as viajesReales } from '@/lib/cadena-datos';
 import { fmt, fmtFecha } from '@/lib/calculos';
 import { mulas, ordenesCompra, type Mula } from '@/lib/datos';
@@ -53,10 +53,10 @@ export default async function Transporte() {
   const [lista, viajes, ocs] = await Promise.all([mulas(), viajesReales(), ordenesCompra()]);
   return (
     <section className="mod">
-      <Cabecera eyebrow="Módulo 04 · Transporte" titulo="Transporte y GPS" aps={['AP4', 'AP5', 'AP6']}>
-        <p className="lede">Mulas en tránsito desde los pozos hacia Mamonal, con ETA y alertas de geocerca. Hoy el seguimiento es por llamadas (~2 h/día); con la integración GPS bastan 0,5 h/día.</p>
+      <Cabecera eyebrow="Transporte" titulo="Transporte y GPS" aps={['AP4', 'AP5', 'AP6']}>
+        Mulas en tránsito desde los pozos hacia Mamonal, con ETA y alertas de geocerca. Hoy el seguimiento es por llamadas (~2 h/día); con la integración GPS bastan 0,5 h/día.
       </Cabecera>
-      <div className="note">Todas las mulas, rutas y alertas de esta pantalla son <b>ejemplo</b>. El dato real de mulas en ruta queda <PorConectar /> a la API del GPS del transportador.</div>
+      <Nota>Todas las mulas, rutas y alertas de esta pantalla son <b>ejemplo</b>. El dato real de mulas en ruta queda <PorConectar /> a la API del GPS del transportador.</Nota>
       {puedeEscribir(u.rol, 'viaje') && <NuevoViaje ordenes={ocs.filter((o) => o.estado === 3).map((o) => o.id)} />}
       <div className="panel">
         <div className="panel-h"><h2>Viajes de crudo</h2><p>Orden de compra → mula → llegada → laboratorio → recepción → tanque</p></div>
@@ -99,7 +99,7 @@ export default async function Transporte() {
             <Alerta sev="warn" etiqueta="Advertencia · ejemplo" titulo="Mula ej. 3 · salió del corredor de ruta" detalle="Desvío de la ruta asignada. Requiere confirmación del transportador." aps={['AP6']} />
             <Alerta sev="info" etiqueta="Aviso · ejemplo" titulo="Mula ej. 1 · ETA dentro de la cita" detalle="Entra a la geocerca de planta ≈ 16:40; portería la recibe con QR." aps={['AP6']} />
           </div>
-          <div className="note apn"><b>Tiquete digital de origen (AP5):</b> peso, API, temperatura, sellos y fotos tomados en el pozo desde la app móvil, aun sin señal. Es la base de la conciliación al llegar a planta.</div>
+          <Nota tono="apn"><b>Tiquete digital de origen (AP5):</b> peso, API, temperatura, sellos y fotos tomados en el pozo desde la app móvil, aun sin señal. Es la base de la conciliación al llegar a planta.</Nota>
         </div>
         <div className="panel">
           <div className="panel-h"><h2>Mapa esquemático</h2><p>No a escala · sin mapas externos</p></div>

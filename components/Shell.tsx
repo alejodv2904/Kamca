@@ -6,6 +6,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { createContext, useContext, useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from 'react';
 import { reiniciarDemo } from '@/app/(app)/demo-acciones';
 import { salir } from '@/app/login/acciones';
+import type { GrupoMenu } from '@/lib/roles';
 import { aplicarTema, guardarPlegado, type Tema } from '@/lib/tema';
 import { ICONO_MODULO, Icono } from './Iconos';
 import { Paleta, type Comando } from './Paleta';
@@ -18,16 +19,7 @@ export function BotonSupuestos({ children, className = 'btn ghost sm' }: { child
   return <button className={className} type="button" onClick={abrir}>{children}</button>;
 }
 
-export type ItemMenu = { ruta: string; nombre: string; ap: string };
-
-// Grupos del menú lateral, en el orden del recorrido del producto.
-const GRUPOS: [string, string[]][] = [
-  ['General', ['tablero', 'flujograma']],
-  ['Compra y logística', ['indicadores', 'compras', 'transporte']],
-  ['Planta', ['recepcion', 'laboratorio', 'inventario', 'produccion', 'barcaza']],
-  ['Venta', ['despacho', 'documentos']],
-];
-const grupoDe = (ruta: string) => GRUPOS.find((g) => g[1].includes(ruta))?.[0] ?? 'Módulos';
+export type ItemMenu = { ruta: string; nombre: string };
 
 // Último tramo de la ruta, para la miga de pan de las subpáginas.
 function subpagina(ruta: string) {
@@ -52,8 +44,8 @@ function Reloj() {
 }
 
 export default function Shell(
-  { modulos, nombre, rol, reiniciar = false, tema: temaInicial = 'oscuro', plegado: plegadoInicial = false, children }:
-  { modulos: ItemMenu[]; nombre: string; rol: string; reiniciar?: boolean; tema?: Tema; plegado?: boolean; children: ReactNode }
+  { grupos, nombre, rol, reiniciar = false, tema: temaInicial = 'oscuro', plegado: plegadoInicial = false, children }:
+  { grupos: GrupoMenu[]; nombre: string; rol: string; reiniciar?: boolean; tema?: Tema; plegado?: boolean; children: ReactNode }
 ) {
   const ruta = usePathname();
   const router = useRouter();
@@ -69,7 +61,10 @@ export default function Shell(
   const main = useRef<HTMLElement>(null);
   const otroTema: Tema = tema === 'claro' ? 'oscuro' : 'claro';
   const dentro = (m: ItemMenu) => ruta === '/' + m.ruta || ruta.startsWith('/' + m.ruta + '/');
+  const modulos: ItemMenu[] = grupos.flatMap((g) => g.pestanas);
   const actual = modulos.find(dentro);
+  const grupo = grupos.find((g) => g.pestanas.some(dentro));
+  const conPestanas = !!grupo && grupo.pestanas.length > 1;
   const sub = subpagina(ruta);
 
   const cambiarTema = () => { aplicarTema(otroTema); setTema(otroTema); };
@@ -92,19 +87,13 @@ export default function Shell(
   useEffect(() => { document.body.classList.toggle('menu-open', menu); }, [menu]);
 
   const mod = mac ? '⌘' : 'Ctrl';
-  const grupos = GRUPOS
-    .map(([g, rutas]) => [g, modulos.filter((m) => rutas.includes(m.ruta))] as const)
-    .filter(([, ms]) => ms.length > 0);
-  const sueltos = modulos.filter((m) => !GRUPOS.some((g) => g[1].includes(m.ruta)));
-  if (sueltos.length) grupos.push(['Módulos', sueltos]);
-
   const comandos = useMemo<Comando[]>(() => [
-    ...grupos.flatMap(([g, ms]) => ms.map((m) => ({ id: m.ruta, grupo: 'Ir a · ' + g, nombre: m.nombre, icono: ICONO_MODULO[m.ruta], ir: '/' + m.ruta }))),
+    ...grupos.flatMap((g) => g.pestanas.map((m) => ({ id: m.ruta, grupo: 'Ir a · ' + g.nombre, nombre: m.nombre, icono: ICONO_MODULO[m.ruta], ir: '/' + m.ruta }))),
     { id: 'tema', grupo: 'Acciones', nombre: 'Cambiar a tema ' + otroTema, icono: tema === 'claro' ? Icono.luna : Icono.sol, hacer: cambiarTema },
     { id: 'plegar', grupo: 'Acciones', nombre: plegado ? 'Mostrar el menú lateral completo' : 'Plegar el menú lateral', icono: plegado ? Icono.desplegar : Icono.plegar, atajo: mod + ' B', hacer: plegar },
     { id: 'supuestos', grupo: 'Acciones', nombre: 'Supuestos a confirmar', icono: Icono.supuestos, hacer: () => setDrawer(true) },
   ], // eslint-disable-next-line react-hooks/exhaustive-deps
-  [modulos, tema, plegado, mod]);
+  [grupos, tema, plegado, mod]);
 
   return (
     <Supuestos.Provider value={() => setDrawer(true)}>
@@ -123,17 +112,28 @@ export default function Shell(
             <div><b>Planta Mamonal</b><span>Cartagena · Operaciones</span></div>
           </div>
           <nav className="lat-nav" aria-label="Módulos">
-            {grupos.map(([g, ms]) => (
-              <div className="lat-g" key={g}>
-                <div className="lat-gt">{g}</div>
-                {ms.map((m) => (
-                  <Link key={m.ruta} href={'/' + m.ruta} aria-current={dentro(m) ? 'page' : undefined} data-nombre={m.nombre} title={plegado ? m.nombre : undefined}>
-                    <span className="ic">{ICONO_MODULO[m.ruta]}</span>
-                    <span className="tx">{m.nombre}</span>
-                  </Link>
-                ))}
-              </div>
-            ))}
+            <div className="lat-g">
+              <div className="lat-gt">Módulos</div>
+              {grupos.map((g) => {
+                const activo = g.id === grupo?.id;
+                return (
+                  <div key={g.id} className={'lat-mod' + (activo ? ' on' : '')}>
+                    <Link href={'/' + g.pestanas[0].ruta} aria-current={activo ? 'page' : undefined} data-nombre={g.nombre} title={plegado ? g.nombre : undefined}>
+                      <span className="ic">{ICONO_MODULO[g.pestanas[0].ruta]}</span>
+                      <span className="tx">{g.nombre}</span>
+                      {g.pestanas.length > 1 && <span className="cnt tx">{g.pestanas.length}</span>}
+                    </Link>
+                    {activo && g.pestanas.length > 1 && (
+                      <div className="lat-sub">
+                        {g.pestanas.map((p) => (
+                          <Link key={p.ruta} href={'/' + p.ruta} aria-current={dentro(p) ? 'page' : undefined}>{p.nombre}</Link>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
           </nav>
           <div className="lat-pie">
             <button className="lat-plegar" type="button" onClick={plegar} title={(plegado ? 'Expandir menú' : 'Plegar menú') + ` (${mod} B)`} aria-label={plegado ? 'Expandir menú lateral' : 'Plegar menú lateral'}>
@@ -148,7 +148,7 @@ export default function Shell(
             <nav className="migas" aria-label="Ubicación">
               <span className="m-1">Planta Mamonal</span>
               <span className="sep">{Icono.chevron}</span>
-              {actual && <><span className="m-2">{grupoDe(actual.ruta)}</span><span className="sep">{Icono.chevron}</span></>}
+              {conPestanas && <><span className="m-2">{grupo.nombre}</span><span className="sep">{Icono.chevron}</span></>}
               {sub && actual
                 ? <><Link href={'/' + actual.ruta}>{actual.nombre}</Link><span className="sep">{Icono.chevron}</span><b>{sub}</b></>
                 : <b>{actual?.nombre ?? 'Tablero'}</b>}
@@ -193,7 +193,18 @@ export default function Shell(
             </div>
           </header>
 
-          <main id="main" ref={main}><div className="wrap">{children}</div></main>
+          <main id="main" ref={main}><div className="wrap">
+            {conPestanas && (
+              <nav className="tabs" aria-label={'Pestañas de ' + grupo.nombre}>
+                {grupo.pestanas.map((p) => (
+                  <Link key={p.ruta} href={'/' + p.ruta} aria-current={dentro(p) ? 'page' : undefined}>
+                    <span className="ic">{ICONO_MODULO[p.ruta]}</span>{p.nombre}
+                  </Link>
+                ))}
+              </nav>
+            )}
+            {children}
+          </div></main>
 
           <footer className="estado" aria-label="Barra de estado">
             <span className="est-ok"><i />En línea</span>

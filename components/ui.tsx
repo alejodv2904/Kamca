@@ -1,6 +1,9 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { tituloAp } from '@/lib/ap';
+import { Plegable } from './Plegable';
+
+export { Nota, Plegable } from './Plegable';
 
 // Piezas visuales compartidas. Sin estado: sirven en servidor y en navegador.
 
@@ -22,13 +25,20 @@ export const Pill = ({ tono, children }: { tono: Tono; children: ReactNode }) =>
 );
 
 export function Cabecera(
-  { eyebrow, titulo, aps, children }: { eyebrow: string; titulo: string; aps?: string[]; children?: ReactNode }
+  { eyebrow, titulo, aps, extra, children }:
+  { eyebrow: string; titulo: string; aps?: string[]; extra?: ReactNode; children?: ReactNode }
 ) {
   return (
     <header className="mod-head">
-      <div className="eyebrow">{eyebrow}</div>
-      <div className="row"><h1>{titulo}</h1>{aps && <Aps list={aps} />}</div>
-      {children}
+      <div className="mh-row">
+        <div className="mh-t">
+          <div className="eyebrow">{eyebrow}</div>
+          <h1>{titulo}</h1>
+        </div>
+        {aps && <Aps list={aps} />}
+        {extra && <div className="mh-x">{extra}</div>}
+      </div>
+      {children && <Plegable className="lede" lineas={1}>{children}</Plegable>}
     </header>
   );
 }
@@ -45,7 +55,7 @@ export function Alerta(
       <div className="body">
         <span className={`sev ${sev}`}>{etiqueta ?? ETIQUETA_SEV[sev]}</span>
         <div className="t">{titulo}</div>
-        <div className="d">{detalle}</div>
+        <Plegable className="d" lineas={1}>{detalle}</Plegable>
       </div>
       <div className="act">
         {aps && <Aps list={aps} />}

@@ -49,16 +49,14 @@ export default async function Tablero({ searchParams }: { searchParams: Promise<
 
   return (
     <section className="mod">
-      <Cabecera eyebrow="Módulo 01 · Gerencia" titulo="Tablero de operaciones" aps={['AP17']}>
-        <div className="row">
-          <p className="lede">Miércoles 7 de octubre de 2026 · Planta Mamonal, Km 12 Cra. 56 No. 02-100. Las cifras reales vienen de los documentos del despacho del 30/09 y de la hoja de la barcaza; lo demás está marcado como ejemplo o por conectar.</p>
-          <BotonSupuestos>Supuestos a confirmar · 7</BotonSupuestos>
-        </div>
+      <Cabecera eyebrow="Gerencia" titulo="Tablero de operaciones" aps={['AP17']}
+        extra={<BotonSupuestos>Supuestos a confirmar · 7</BotonSupuestos>}>
+        Miércoles 7 de octubre de 2026 · Planta Mamonal, Km 12 Cra. 56 No. 02-100. Las cifras reales vienen de los documentos del despacho del 30/09 y de la hoja de la barcaza; lo demás está marcado como ejemplo o por conectar.
       </Cabecera>
 
       {sinPermiso && <div className="note alert" role="alert">Su rol no tiene acceso al módulo «{sinPermiso}».</div>}
 
-      <div className="tiles">
+      <div className="tiles t6">
         <div className="tile">
           <div className="k">Ocupación barcaza Opita <Aps list={['AP13']} /></div>
           <div className="v">{fmt(ocup, 0)} <small>%</small></div>
@@ -100,7 +98,7 @@ export default async function Tablero({ searchParams }: { searchParams: Promise<
 
       <div className="grid g-main">
         <div className="panel">
-          <div className="panel-h"><h2>Alertas abiertas</h2><p>De la revisión de documentos del 30/09 y la hoja de la barcaza</p></div>
+          <div className="panel-h"><h2>Alertas abiertas <span className="cnt">{ALERTAS.length}</span></h2><p>De la revisión de documentos del 30/09 y la hoja de la barcaza</p></div>
           <div className="alerts">
             {ALERTAS.map((a) => (
               <Alerta key={a.t} sev={a.s} titulo={a.t} detalle={a.d} aps={a.ap} enlace={{ href: '/' + a.go, texto: 'Ver →' }} />
@@ -113,7 +111,7 @@ export default async function Tablero({ searchParams }: { searchParams: Promise<
             {CUELLOS.map((b, i) => (
               <li key={b[0]}>
                 <span className="i">{i + 1}</span>
-                <div><div style={{ fontWeight: 600 }}>{b[0]}</div><div className="small muted">{b[1]} <Aps list={b[3]} /></div></div>
+                <div><div className="rk-t">{b[0]} <Aps list={b[3]} /></div><div className="small muted">{b[1]}</div></div>
                 <span className="tm">{b[2]}</span>
               </li>
             ))}

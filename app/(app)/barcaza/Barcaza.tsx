@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { Ejemplo, Real } from '@/components/ui';
+import { Ejemplo, Real, Nota } from '@/components/ui';
 import { DR, fmt, notaTanque, num, type TanqueBarcaza } from '@/lib/calculos';
 import { guardarApiTanque } from './acciones';
 
@@ -31,7 +31,7 @@ export default function Barcaza({ iniciales, puedeEditar }: { iniciales: Tanque[
         <div className="tile"><div className="k">Tanques con error de densidad</div><div className="v">{errores}</div><div className="s">3B y 3E en la hoja de Excel</div></div>
         <div className="tile"><div className="k">Temperatura de la hoja</div><div className="v">86 <small>°F</small></div><div className="s">Unidad supuesta: confirmar</div></div>
       </div>
-      <div className="note warn"><b>Solo el total (654,9 t = 47 % de 1.400 t) es real.</b> Las capacidades, toneladas y API por tanque son ejemplo; suman el total. Las densidades usadas en 3B y 3E son las de la hoja de la barcaza.</div>
+      <Nota tono="warn"><b>Solo el total (654,9 t = 47 % de 1.400 t) es real.</b> Las capacidades, toneladas y API por tanque son ejemplo; suman el total. Las densidades usadas en 3B y 3E son las de la hoja de la barcaza.</Nota>
 
       <div className="panel">
         <div className="panel-h"><h2>Plano de tanques</h2><p>Vista en planta · proa a la derecha · B = babor, E = estribor</p></div>

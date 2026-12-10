@@ -1,4 +1,4 @@
-import { Cabecera, Pill, PorConectar } from '@/components/ui';
+import { Cabecera, Pill, PorConectar, Plegable } from '@/components/ui';
 import { fmt, fmtFecha } from '@/lib/calculos';
 import { analisisLab } from '@/lib/datos';
 import { CRITERIOS_LAB } from '@/lib/laboratorio';
@@ -27,15 +27,15 @@ export default async function Laboratorio() {
   const c = CRITERIOS_LAB;
   return (
     <section className="mod">
-      <Cabecera eyebrow="Módulo 06 · Calidad" titulo="Laboratorio" aps={['AP10']}>
-        <p className="lede">Crudo: flash point, agua y densidad por carrotanque y por tanque, con destino 101 o 102 y registro de reprocesos. Despacho: API y temperatura de la muestra con la densidad calculada en el momento. En la plantilla del 30/09 la casilla &quot;Densidad @15 °C&quot; quedó vacía; aquí no puede quedar en blanco.</p>
+      <Cabecera eyebrow="Calidad" titulo="Laboratorio" aps={['AP10']}>
+        Crudo: flash point, agua y densidad por carrotanque y por tanque, con destino 101 o 102 y registro de reprocesos. Despacho: API y temperatura de la muestra con la densidad calculada en el momento. En la plantilla del 30/09 la casilla &quot;Densidad @15 °C&quot; quedó vacía; aquí no puede quedar en blanco.
       </Cabecera>
       {(puedeEscribir(u.rol, 'laboratorio') || puedeEscribir(u.rol, 'reproceso')) && (
         <CapturaCrudo d={captura} puedeAnalizar={puedeEscribir(u.rol, 'laboratorio')} puedeCerrar={puedeEscribir(u.rol, 'reproceso')} />
       )}
       <div className="panel">
         <div className="panel-h"><h2>Crudo: flash point, agua y densidad</h2><p>Muestra compuesta (fondo, medio y cima) por carrotanque o por tanque · el lote tarda 1 a 2 días</p></div>
-        <p className="small muted">Se acepta con flash point de {c.flashMinC} a {c.flashMaxC} °C (inclusive) → tanque 101; fuera de ese rango → tanque 102 y se abre un reproceso. Agua y densidad se registran; sus límites están <PorConectar>por confirmar</PorConectar> con Kamca, igual que la unidad del flash point (°C).</p>
+        <Plegable className="small muted">Se acepta con flash point de {c.flashMinC} a {c.flashMaxC} °C (inclusive) → tanque 101; fuera de ese rango → tanque 102 y se abre un reproceso. Agua y densidad se registran; sus límites están <PorConectar>por confirmar</PorConectar> con Kamca, igual que la unidad del flash point (°C).</Plegable>
         {muestras.length === 0 ? <p className="small muted">Todavía no hay muestras de crudo.</p> : (
           <div className="tbl"><table>
             <thead><tr><th>N.º</th><th>Tomada</th><th>Origen</th><th>Muestra</th><th className="r">Flash °C</th><th className="r">Agua %</th><th className="r">Dens. 15 °C</th><th>Resultado</th><th>Destino</th></tr></thead>

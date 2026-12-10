@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { Aps, PorConectar, Real } from '@/components/ui';
+import { Aps, PorConectar, Real, Nota, Plegable } from '@/components/ui';
 import { fmt, fmtS } from '@/lib/calculos';
 import type { BalanceCalculado } from '@/lib/cadena-datos';
 import { guardarBalanceAutomatico } from './acciones';
@@ -43,7 +43,7 @@ export default function Balance({ b, puedeGuardar, costo, recepcionesDentro, hoy
           <div className="small muted">{b.completo && b.mermaPct != null ? fmtS(b.mermaPct, 2) + ' % de las entradas' : b.completo ? 'Sin entradas ese día: no hay porcentaje.' : ''}</div>
         </div>
         {b.faltan.length > 0 && (
-          <div className="note warn">Faltan mediciones de las 06:00: {b.faltan.map((f) => `TK ${f.tanque} (${f.cuando === 'inicial' ? fechaCorta(b.fecha) : 'día siguiente'})`).join(', ')}. Sin ellas no se puede guardar.</div>
+          <Nota tono="warn">Faltan mediciones de las 06:00: {b.faltan.map((f) => `TK ${f.tanque} (${f.cuando === 'inicial' ? fechaCorta(b.fecha) : 'día siguiente'})`).join(', ')}. Sin ellas no se puede guardar.</Nota>
         )}
         {b.avisos.map((a) => <div className="note" key={a}>{a}</div>)}
         {puedeGuardar && (
@@ -56,7 +56,7 @@ export default function Balance({ b, puedeGuardar, costo, recepcionesDentro, hoy
             {msg && <span className="small" role="status" style={{ marginLeft: 10 }}>{msg}</span>}
           </div>
         )}
-        <p className="small muted">Nadie escribe estas cifras: el servidor las arma con la medición de turno (inventario), las recepciones de crudo y los despachos, y las vuelve a calcular al guardar.</p>
+        <Plegable className="small muted">Nadie escribe estas cifras: el servidor las arma con la medición de turno (inventario), las recepciones de crudo y los despachos, y las vuelve a calcular al guardar.</Plegable>
       </div>
       <NodoProceso pct={b.completo ? b.mermaPct : null} costo={costo} recepcionesDentro={recepcionesDentro} />
     </div>
@@ -80,7 +80,7 @@ function NodoProceso({ pct, costo, recepcionesDentro: rd }: {
           <tr><td>Despacho de nafta 30/09</td><td className="r">−0,24 % <Real /></td><td>Báscula vs 11.260 gal a API 50</td><td>Tolerancia 0,5 %</td></tr>
         </tbody>
       </table></div>
-      <p className="small muted" style={{ marginTop: 8 }}>Cada 0,1 % de merma por mula vale <b>US$ {fmt(costo.merma, 2)}</b> al costo puesto en planta de la calculadora (<span>{fmt(costo.costo, 2)}</span> US$/bl).</p>
+      <Plegable className="small muted" style={{ marginTop: 8 }}>Cada 0,1 % de merma por mula vale <b>US$ {fmt(costo.merma, 2)}</b> al costo puesto en planta de la calculadora (<span>{fmt(costo.costo, 2)}</span> US$/bl).</Plegable>
     </div>
   );
 }

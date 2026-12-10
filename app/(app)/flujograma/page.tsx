@@ -1,4 +1,4 @@
-import { Aps, Cabecera } from '@/components/ui';
+import { Aps, Cabecera, Nota, Plegable } from '@/components/ui';
 import { dibujarFlujo } from '@/lib/flujograma';
 import { exigirModulo } from '@/lib/usuarios';
 
@@ -22,8 +22,8 @@ export default async function Flujograma() {
   const { W, H, html } = dibujarFlujo();
   return (
     <section className="mod">
-      <Cabecera eyebrow="Módulo 12 · Proceso" titulo="Flujograma y tiempos" aps={['AP1–AP17']}>
-        <p className="lede">Del ofrecimiento del pozo a la factura. Cada actividad muestra el tiempo de hoy, el tiempo con la plataforma, el responsable y su punto de automatización.</p>
+      <Cabecera eyebrow="Proceso" titulo="Flujograma y tiempos" aps={['AP1–AP17']}>
+        Del ofrecimiento del pozo a la factura. Cada actividad muestra el tiempo de hoy, el tiempo con la plataforma, el responsable y su punto de automatización.
       </Cabecera>
       <div className="fc-legend">
         <span><svg width="34" height="18"><rect x="1" y="2" width="32" height="14" rx="7" className="fc-term" /></svg>Inicio / fin</span>
@@ -65,9 +65,9 @@ export default async function Flujograma() {
         </div>
         <div className="panel" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           <div className="panel-h" style={{ margin: 0 }}><h2>Qué está medido</h2></div>
-          <div className="note"><b>Medidos</b> en la plantilla del 30/09: espera de ingreso <b>17 min</b> (10:43 → 11:00), cargue <b>45 min</b> (11:00 → 11:45), contramuestra sellada a las <b>11:40</b> durante el cargue y despacho completo de <b>137 min</b> (10:43 → ≈13:00; la hora de salida de la guía está por confirmar).</div>
-          <div className="note warn"><b>Estimados</b> a validar en campo: todos los demás tiempos de hoy y todos los tiempos con plataforma. La Fase 0 mide dos semanas de línea base antes de invertir.</div>
-          <p className="small muted">Despacho de nafta (llegada → salida, 5.3–5.9): 137 min hoy → 60 min (−56 %). Con pedido y orden de cargue: 3,8 h → 1,3 h, sin contar la factura. Producción: 9 h → 2,2 h (30 + 3×15 + 45 + 10 min).</p>
+          <Nota><b>Medidos</b> en la plantilla del 30/09: espera de ingreso <b>17 min</b> (10:43 → 11:00), cargue <b>45 min</b> (11:00 → 11:45), contramuestra sellada a las <b>11:40</b> durante el cargue y despacho completo de <b>137 min</b> (10:43 → ≈13:00; la hora de salida de la guía está por confirmar).</Nota>
+          <Nota tono="warn"><b>Estimados</b> a validar en campo: todos los demás tiempos de hoy y todos los tiempos con plataforma. La Fase 0 mide dos semanas de línea base antes de invertir.</Nota>
+          <Plegable className="small muted">Despacho de nafta (llegada → salida, 5.3–5.9): 137 min hoy → 60 min (−56 %). Con pedido y orden de cargue: 3,8 h → 1,3 h, sin contar la factura. Producción: 9 h → 2,2 h (30 + 3×15 + 45 + 10 min).</Plegable>
         </div>
       </div>
     </section>

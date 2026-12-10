@@ -29,6 +29,26 @@ export const MODULOS = [
 ] as const;
 export type IdModulo = (typeof MODULOS)[number][0];
 
+/** Menú compacto: los módulos que comparten información se agrupan y quedan como pestañas.
+ *  [id del grupo, nombre, [[módulo, nombre de la pestaña], …]]. El icono del grupo es el de su primer módulo. */
+export const GRUPOS: readonly (readonly [string, string, readonly (readonly [IdModulo, string])[]])[] = [
+  ['inicio', 'Inicio', [['tablero', 'Tablero'], ['flujograma', 'Flujograma y tiempos']]],
+  ['compra', 'Compras', [['indicadores', 'Mercado y margen'], ['compras', 'Ofertas y órdenes']]],
+  ['recepcion', 'Transporte y recepción', [['transporte', 'Transporte y GPS'], ['recepcion', 'Recepción en planta'], ['laboratorio', 'Laboratorio']]],
+  ['tanques', 'Tanques y producción', [['inventario', 'Tanques de planta'], ['barcaza', 'Barcaza Opita'], ['produccion', 'Balance de masa']]],
+  ['despacho', 'Despacho y factura', [['despacho', 'Despacho de nafta'], ['documentos', 'Documentos y factura']]],
+];
+
+export type GrupoMenu = { id: string; nombre: string; pestanas: { ruta: string; nombre: string }[] };
+
+/** Grupos del menú con solo las pestañas que el rol puede ver (los grupos vacíos no salen). */
+export function gruposDe(rol: string): GrupoMenu[] {
+  return GRUPOS.map(([id, nombre, ps]) => ({
+    id, nombre,
+    pestanas: ps.filter(([m]) => puedeVer(rol, m)).map(([ruta, n]) => ({ ruta, nombre: n })),
+  })).filter((g) => g.pestanas.length > 0);
+}
+
 /** Quién puede ENTRAR a cada módulo (admin y gerencia entran a todos). */
 const VER: Record<IdModulo, Rol[]> = {
   tablero: [...ROLES],

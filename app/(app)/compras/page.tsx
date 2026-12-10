@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Aps, Cabecera, Ejemplo, Pill, PorConectar, type Tono } from '@/components/ui';
+import { Aps, Cabecera, Ejemplo, Pill, PorConectar, type Tono, Plegable } from '@/components/ui';
 import { CLASE_DECISION, calc, fmt } from '@/lib/calculos';
 import { ofertas, ordenesCompra, parametrosCompra } from '@/lib/datos';
 import { puedeEscribir, type Accion } from '@/lib/roles';
@@ -24,8 +24,8 @@ export default async function Compras() {
 
   return (
     <section className="mod">
-      <Cabecera eyebrow="Módulo 03 · Compra" titulo="Ofertas y órdenes de compra" aps={['AP1', 'AP2', 'AP3']}>
-        <p className="lede">El pozo registra su oferta en el portal, la plataforma calcula el margen con la calculadora de compra y la orden pasa a aprobación de Gerencia. Hoy este tramo toma 9 h; la meta es 1,6 h.</p>
+      <Cabecera eyebrow="Compra" titulo="Ofertas y órdenes de compra" aps={['AP1', 'AP2', 'AP3']}>
+        El pozo registra su oferta en el portal, la plataforma calcula el margen con la calculadora de compra y la orden pasa a aprobación de Gerencia. Hoy este tramo toma 9 h; la meta es 1,6 h.
       </Cabecera>
 
       <div className="panel">
@@ -64,7 +64,7 @@ export default async function Compras() {
             })}
           </tbody>
         </table></div>
-        <p className="small muted" style={{ marginTop: 8 }}>El margen se recalcula con los parámetros vigentes de la calculadora (<Link href="/indicadores">módulo 02</Link>) y el descuento de cada oferta.</p>
+        <Plegable className="small muted" style={{ marginTop: 8 }}>El margen se recalcula con los parámetros vigentes de la calculadora (<Link href="/indicadores">módulo 02</Link>) y el descuento de cada oferta.</Plegable>
       </div>
 
       <div className="panel">

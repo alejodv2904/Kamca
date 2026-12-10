@@ -17,8 +17,8 @@ export default async function Documentos() {
   ];
   return (
     <section className="mod">
-      <Cabecera eyebrow="Módulo 11 · Facturación" titulo="Documentos y facturación" aps={['AP16']}>
-        <p className="lede">Bandeja de los documentos de cada despacho y estado de la factura electrónica. Hoy la factura sale 8 a 24 h después del despacho y retrasa el recaudo.</p>
+      <Cabecera eyebrow="Facturación" titulo="Documentos y facturación" aps={['AP16']}>
+        Bandeja de los documentos de cada despacho y estado de la factura electrónica. Hoy la factura sale 8 a 24 h después del despacho y retrasa el recaudo.
       </Cabecera>
       <div className="tiles" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))' }}>
         <div className="tile"><div className="k">Despacho → factura, hoy</div><div className="v">8–24 <small>h</small></div><div className="s">Estimado · cuello de botella n.º 1</div></div>

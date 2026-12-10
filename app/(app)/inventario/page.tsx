@@ -1,4 +1,4 @@
-import { Aps, Cabecera, Pill, PorConectar, Real } from '@/components/ui';
+import { Aps, Cabecera, Pill, PorConectar, Real, Nota } from '@/components/ui';
 import { fmt, fmtFecha } from '@/lib/calculos';
 import { inicioTurnoUtc } from '@/lib/balance';
 import { entradasPorTanque } from '@/lib/cadena-datos';
@@ -29,10 +29,10 @@ export default async function Inventario() {
   const h = 130, top = 20;
   return (
     <section className="mod">
-      <Cabecera eyebrow="Módulo 07 · Producción" titulo="Inventario de tanques" aps={['AP12', 'AP13']}>
-        <p className="lede">Nivel, barriles a 60 °F y toneladas por tanque desde la medición de turno (6:00 y 18:00) y la tabla de aforo de cada tanque, con la misma fórmula del Excel de Kamca (ASTM D1250).</p>
+      <Cabecera eyebrow="Producción" titulo="Inventario de tanques" aps={['AP12', 'AP13']}>
+        Nivel, barriles a 60 °F y toneladas por tanque desde la medición de turno (6:00 y 18:00) y la tabla de aforo de cada tanque, con la misma fórmula del Excel de Kamca (ASTM D1250).
       </Cabecera>
-      <div className="note warn">Tanques, tablas de aforo y fórmula vienen del «Reporte inventarios tanques 09-DIC-2026» de Kamca. El nivel del dibujo es el porcentaje de la altura de la tabla de aforo, no de la capacidad nominal (solo se conoce la de los tanques 101 y 102).</div>
+      <Nota tono="warn">Tanques, tablas de aforo y fórmula vienen del «Reporte inventarios tanques 09-DIC-2026» de Kamca. El nivel del dibujo es el porcentaje de la altura de la tabla de aforo, no de la capacidad nominal (solo se conoce la de los tanques 101 y 102).</Nota>
       {confirmar.length > 0 && (
         <div className="note warn">
           <b>Por confirmar</b> (KAM-19):

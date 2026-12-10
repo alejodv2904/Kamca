@@ -50,8 +50,8 @@ export default async function Indicadores() {
   const p = await parametrosCompra();
   return (
     <section className="mod">
-      <Cabecera eyebrow="Módulo 02 · Compra" titulo="Indicadores de compra" aps={['AP2']}>
-        <p className="lede">Brent, WTI y TRM con su fecha, y la calculadora que dice cuánto pagar por una mula de crudo antes de comprometer la compra.</p>
+      <Cabecera eyebrow="Compra" titulo="Indicadores de compra" aps={['AP2']}>
+        Brent, WTI y TRM con su fecha, y la calculadora que dice cuánto pagar por una mula de crudo antes de comprometer la compra.
       </Cabecera>
 
       <div className="grid g3">

@@ -12,7 +12,7 @@ export default async function NuevoDespacho() {
   return (
     <section className="mod">
       <Cabecera eyebrow="Despacho · registro" titulo="Nuevo despacho">
-        <p className="lede">La plantilla de control y calidad del cargue, en digital. Lo que falte o no cuadre aparece a la derecha mientras se escribe.</p>
+        La plantilla de control y calidad del cargue, en digital. Lo que falte o no cuadre aparece a la derecha mientras se escribe.
       </Cabecera>
       <Formulario />
     </section>
