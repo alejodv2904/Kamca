@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Aps, Cabecera, Pill, PorConectar } from '@/components/ui';
+import { Aps, Cabecera, Pill, PorConectar, Seccion } from '@/components/ui';
 import { fmtFecha } from '@/lib/calculos';
 import { despachos, remisionesRepetidas } from '@/lib/datos';
 import { criticas, revisar } from '@/lib/despacho';
@@ -46,8 +46,7 @@ export default async function Documentos() {
           </tbody>
         </table></div>
       </div>
-      <div className="panel">
-        <div className="panel-h"><h2>Factura electrónica DIAN</h2><p>Proveedor tecnológico <PorConectar /></p></div>
+      <Seccion titulo="Factura electrónica DIAN" resumen={<>5 pasos · proveedor tecnológico <PorConectar /></>}>
         <div className="flowline">
           {pasos.map(([t, hecho], i) => (
             <div key={t} className={`fstep ${hecho ? 'done' : ''}`}>
@@ -56,7 +55,7 @@ export default async function Documentos() {
             </div>
           ))}
         </div>
-      </div>
+      </Seccion>
     </section>
   );
 }

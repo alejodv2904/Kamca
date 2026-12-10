@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { Ejemplo, Real, Nota } from '@/components/ui';
+import { Ejemplo, Real, Nota, Seccion } from '@/components/ui';
 import { DR, fmt, notaTanque, num, type TanqueBarcaza } from '@/lib/calculos';
 import { guardarApiTanque } from './acciones';
 
@@ -38,8 +38,7 @@ export default function Barcaza({ iniciales, puedeEditar }: { iniciales: Tanque[
         <div className="svgbox"><Plano tanques={tanques} total={total} cap={cap} /></div>
       </div>
 
-      <div className="panel">
-        <div className="panel-h"><h2>Cálculo por tanque</h2><p>El API es editable{puedeEditar ? ' y se guarda' : ''}; la densidad correcta se recalcula</p></div>
+      <Seccion titulo="Cálculo por tanque" resumen={<>{tanques.length} tanques · {errores} con error de densidad · el API es editable{puedeEditar ? ' y se guarda' : ''}</>}>
         <div className="tbl"><table>
           <thead><tr><th>Tanque</th><th className="r">Capacidad t</th><th className="r">t a bordo</th><th className="r">%</th><th className="r">API</th><th className="r">Densidad usada</th><th className="r">Densidad correcta</th><th>Nota</th></tr></thead>
           <tbody>
@@ -62,7 +61,7 @@ export default function Barcaza({ iniciales, puedeEditar }: { iniciales: Tanque[
           </tbody>
         </table></div>
         {msg && <p className="small" role="status" style={{ marginTop: 8 }}>{msg}</p>}
-      </div>
+      </Seccion>
     </>
   );
 }

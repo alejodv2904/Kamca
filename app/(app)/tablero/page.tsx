@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Alerta, Aps, Cabecera, Ejemplo, Pill, PorConectar, Real, type Severidad } from '@/components/ui';
+import { Alerta, Aps, Cabecera, Plegable, Recorte, Seccion, Ejemplo, Pill, PorConectar, Real, type Severidad } from '@/components/ui';
 import { BotonSupuestos } from '@/components/Shell';
 import { CLASE_DECISION, calc, conciliar, fmt, fmtS } from '@/lib/calculos';
 import { parametrosCompra, tanquesBarcaza, ultimoDespacho } from '@/lib/datos';
@@ -99,34 +99,29 @@ export default async function Tablero({ searchParams }: { searchParams: Promise<
       <div className="grid g-main">
         <div className="panel">
           <div className="panel-h"><h2>Alertas abiertas <span className="cnt">{ALERTAS.length}</span></h2><p>De la revisión de documentos del 30/09 y la hoja de la barcaza</p></div>
-          <div className="alerts">
-            {ALERTAS.map((a) => (
-              <Alerta key={a.t} sev={a.s} titulo={a.t} detalle={a.d} aps={a.ap} enlace={{ href: '/' + a.go, texto: 'Ver →' }} />
-            ))}
-          </div>
+          <Recorte n={3} texto="alertas más" envolver={(x) => <div className="alerts">{x}</div>} items={ALERTAS.map((a) => (
+            <Alerta key={a.t} sev={a.s} titulo={a.t} detalle={a.d} aps={a.ap} enlace={{ href: '/' + a.go, texto: 'Ver →' }} />
+          ))} />
         </div>
         <div className="panel">
           <div className="panel-h"><h2>Cuellos de botella hoy</h2><p>Tiempo de gestión actual</p></div>
-          <ol className="rank">
-            {CUELLOS.map((b, i) => (
-              <li key={b[0]}>
-                <span className="i">{i + 1}</span>
-                <div><div className="rk-t">{b[0]} <Aps list={b[3]} /></div><div className="small muted">{b[1]}</div></div>
-                <span className="tm">{b[2]}</span>
-              </li>
-            ))}
-          </ol>
-          <p className="small muted" style={{ marginTop: 10 }}>Solo los 17 min de espera están medidos (30/09). Los demás tiempos son estimados a validar en campo.</p>
+          <Recorte n={3} envolver={(x) => <ol className="rank">{x}</ol>} items={CUELLOS.map((b, i) => (
+            <li key={b[0]}>
+              <span className="i">{i + 1}</span>
+              <div><div className="rk-t">{b[0]} <Aps list={b[3]} /></div><div className="small muted">{b[1]}</div></div>
+              <span className="tm">{b[2]}</span>
+            </li>
+          ))} />
+          <Plegable className="small muted" style={{ marginTop: 8 }}>Solo los 17 min de espera están medidos (30/09). Los demás tiempos son estimados a validar en campo.</Plegable>
         </div>
       </div>
 
-      <div className="panel">
-        <div className="panel-h"><h2>Indicadores de gestión</h2><p>Hoy (estimado) y meta con la plataforma</p></div>
+      <Seccion titulo="Indicadores de gestión" resumen={`${KPIS.length} indicadores · hoy (estimado) y meta con la plataforma`}>
         <div className="tbl"><table>
           <thead><tr><th>Indicador</th><th>Hoy</th><th>Meta</th></tr></thead>
           <tbody>{KPIS.map((k, i) => <tr key={i}><td>{k[0]}</td><td>{k[1]}</td><td><b>{k[2]}</b></td></tr>)}</tbody>
         </table></div>
-      </div>
+      </Seccion>
     </section>
   );
 }

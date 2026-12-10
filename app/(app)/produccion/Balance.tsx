@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { Aps, PorConectar, Real, Nota, Plegable } from '@/components/ui';
+import { Aps, PorConectar, Real, Nota, Plegable, Seccion } from '@/components/ui';
 import { fmt, fmtS } from '@/lib/calculos';
 import type { BalanceCalculado } from '@/lib/cadena-datos';
 import { guardarBalanceAutomatico } from './acciones';
@@ -67,8 +67,7 @@ function NodoProceso({ pct, costo, recepcionesDentro: rd }: {
   pct: number | null; costo: { merma: number; costo: number }; recepcionesDentro: { dentro: number; total: number };
 }) {
   return (
-    <div className="panel">
-      <div className="panel-h"><h2>Merma por nodo</h2><Aps list={['AP11', 'AP14']} /></div>
+    <Seccion titulo="Merma por nodo" resumen={<>6 nodos, del pozo al buque</>} aps={['AP11', 'AP14']}>
       <div className="tbl"><table>
         <thead><tr><th>Nodo</th><th className="r">Diferencia</th><th>Origen del dato</th><th>Meta</th></tr></thead>
         <tbody>
@@ -81,6 +80,6 @@ function NodoProceso({ pct, costo, recepcionesDentro: rd }: {
         </tbody>
       </table></div>
       <Plegable className="small muted" style={{ marginTop: 8 }}>Cada 0,1 % de merma por mula vale <b>US$ {fmt(costo.merma, 2)}</b> al costo puesto en planta de la calculadora (<span>{fmt(costo.costo, 2)}</span> US$/bl).</Plegable>
-    </div>
+    </Seccion>
   );
 }

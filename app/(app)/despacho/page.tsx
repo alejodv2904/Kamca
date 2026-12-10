@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { Aps, Cabecera, Pill, Real, Nota } from '@/components/ui';
+import { Aps, Cabecera, Pill, Real, Nota, Seccion, Recorte, Plegable } from '@/components/ui';
 import { DR, fmt, fmtFecha } from '@/lib/calculos';
 import { despachos, remisionesRepetidas } from '@/lib/datos';
 import {
@@ -27,9 +27,16 @@ function Ficha({ d, alertas }: { d: TDespacho; alertas: Alerta[] }) {
   const marcados = new Set(alertas.filter((a) => a.nivel === 'crit' && a.campo).map((a) => a.campo));
   return (
     <>
-      {SECCIONES.map((s) => (
-        <div className="sheet-sec" key={s.id}>
-          <h3>{s.titulo} {s.aps.length > 0 && <Aps list={s.aps} />}</h3>
+      {SECCIONES.map((s) => {
+        // Las secciones completas y sin observaciones quedan plegadas: solo se ve lo que hay que atender.
+        const problemas = s.campos.filter((c) => (valor(d, c) == null && c.doc) || marcados.has(c.k)).length;
+        return (
+        <details className="sheet-sec" key={s.id} open={problemas > 0}>
+          <summary>
+            <span className="sec-ch" aria-hidden="true" />
+            <h3>{s.titulo} {s.aps.length > 0 && <Aps list={s.aps} />}</h3>
+            <span className={'sec-r' + (problemas ? ' mal' : '')}>{problemas ? `${problemas} por atender` : `${s.campos.length} campos completos`}</span>
+          </summary>
           <div className="fields">
             {s.campos.map((c) => {
               const v = valor(d, c);
@@ -52,8 +59,9 @@ function Ficha({ d, alertas }: { d: TDespacho; alertas: Alerta[] }) {
               <b>Lista de chequeo:</b> {CHECKLIST.join(' · ')} — <span className={(d.checklist_ok ?? 0) === CHECKLIST.length ? 'seal-ok' : ''}>{d.checklist_ok ?? 0} de {CHECKLIST.length} «Sí»</span>
             </div>
           )}
-        </div>
-      ))}
+        </details>
+        );
+      })}
     </>
   );
 }
@@ -144,10 +152,9 @@ export default async function Despacho({ searchParams }: { searchParams: Promise
         </table></div>
       </div>
 
-      <div className="panel">
-        <div className="panel-h"><h2>Tiempos registrados</h2><p>{resumenTiempos(d)}</p></div>
+      <Seccion titulo="Tiempos registrados" resumen={<>{resumenTiempos(d)}</>}>
         <Linea d={d} />
-      </div>
+      </Seccion>
 
       <div className="sheet">
         <div className="sheet-h">
@@ -169,9 +176,9 @@ export default async function Despacho({ searchParams }: { searchParams: Promise
         <Conciliacion kg={d.kg_netos} galones={d.galones} api={d.api} tempF={d.temp_f} tol={d.tolerancia} />
         <div className="panel" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <div className="panel-h" style={{ margin: 0 }}><h2>Documentos de un solo registro</h2><Aps list={['AP16']} /></div>
-          <p className="small muted">Guía, remisión y certificado de calidad salen del mismo dato: un nombre de producto, una numeración. Las alertas rojas bloquean la emisión.</p>
+          <Plegable className="small muted">Guía, remisión y certificado de calidad salen del mismo dato: un nombre de producto, una numeración. Las alertas rojas bloquean la emisión.</Plegable>
           {alertas.length > 0 && (
-            <ul className="rev-lista">{alertas.map((a, i) => <li key={i} className={a.nivel}>{a.texto}</li>)}</ul>
+            <Recorte n={4} texto="alertas más" envolver={(x) => <ul className="rev-lista">{x}</ul>} items={alertas.map((a, i) => <li key={i} className={a.nivel}>{a.texto}</li>)} />
           )}
           {generados ? (
             <Nota><b>Documentos emitidos</b> el {fmtFecha(d.documentos_hora)}. La factura electrónica sale de aquí cuando se conecte la DIAN <span className="pc">[por conectar]</span>.</Nota>

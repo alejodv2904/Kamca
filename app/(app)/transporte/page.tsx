@@ -1,4 +1,4 @@
-import { Alerta, Aps, Cabecera, Ejemplo, Pill, PorConectar, Nota } from '@/components/ui';
+import { Alerta, Aps, Cabecera, Ejemplo, Pill, PorConectar, Nota, Recorte } from '@/components/ui';
 import { viajes as viajesReales } from '@/lib/cadena-datos';
 import { fmt, fmtFecha } from '@/lib/calculos';
 import { mulas, ordenesCompra, type Mula } from '@/lib/datos';
@@ -94,11 +94,11 @@ export default async function Transporte() {
             </tbody>
           </table></div>
           <h3>Alertas de geocerca <Aps list={['AP6']} /></h3>
-          <div className="alerts">
-            <Alerta sev="crit" etiqueta="Alerta · ejemplo" titulo="Mula ej. 2 · parada no autorizada" detalle="25 min detenida fuera de los puntos autorizados. Se avisa a Logística y se abre novedad." aps={['AP6']} />
-            <Alerta sev="warn" etiqueta="Advertencia · ejemplo" titulo="Mula ej. 3 · salió del corredor de ruta" detalle="Desvío de la ruta asignada. Requiere confirmación del transportador." aps={['AP6']} />
-            <Alerta sev="info" etiqueta="Aviso · ejemplo" titulo="Mula ej. 1 · ETA dentro de la cita" detalle="Entra a la geocerca de planta ≈ 16:40; portería la recibe con QR." aps={['AP6']} />
-          </div>
+          <Recorte n={1} texto="alertas más" envolver={(x) => <div className="alerts">{x}</div>} items={[
+            <Alerta key="g0" sev="crit" etiqueta="Alerta · ejemplo" titulo="Mula ej. 2 · parada no autorizada" detalle="25 min detenida fuera de los puntos autorizados. Se avisa a Logística y se abre novedad." aps={['AP6']} />,
+            <Alerta key="g1" sev="warn" etiqueta="Advertencia · ejemplo" titulo="Mula ej. 3 · salió del corredor de ruta" detalle="Desvío de la ruta asignada. Requiere confirmación del transportador." aps={['AP6']} />,
+            <Alerta key="g2" sev="info" etiqueta="Aviso · ejemplo" titulo="Mula ej. 1 · ETA dentro de la cita" detalle="Entra a la geocerca de planta ≈ 16:40; portería la recibe con QR." aps={['AP6']} />,
+          ]} />
           <Nota tono="apn"><b>Tiquete digital de origen (AP5):</b> peso, API, temperatura, sellos y fotos tomados en el pozo desde la app móvil, aun sin señal. Es la base de la conciliación al llegar a planta.</Nota>
         </div>
         <div className="panel">

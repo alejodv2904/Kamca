@@ -1,4 +1,4 @@
-import { Cabecera } from '@/components/ui';
+import { Cabecera, Seccion } from '@/components/ui';
 import { calc, fmt, fmtFecha } from '@/lib/calculos';
 import { calcularBalanceDia, ultimoDiaBalanceable } from '@/lib/cadena-datos';
 import { balances, parametrosCompra, recepciones } from '@/lib/datos';
@@ -26,8 +26,7 @@ export default async function Produccion({ searchParams }: { searchParams: Promi
       </Cabecera>
       <Balance b={b} hoy={hoy} puedeGuardar={puedeEscribir(u.rol, 'balance')} costo={{ merma: r.merma, costo: r.costo }}
         recepcionesDentro={{ dentro: recs.filter((x) => x.concilia_ok).length, total: recs.length }} />
-      <div className="panel">
-        <div className="panel-h"><h2>Balances guardados</h2><p>Los últimos 10</p></div>
+      <Seccion titulo="Balances guardados" resumen={<>{hechos.length} · los últimos 10</>}>
         {hechos.length === 0 ? <p className="small muted">Todavía no hay balances guardados.</p> : (
           <div className="tbl"><table>
             <thead><tr><th>N.º</th><th>Guardado</th><th>Día</th><th className="r">Inicial t</th><th className="r">Entradas t</th><th className="r">Salidas t</th><th className="r">Final t</th><th className="r">Merma t</th><th className="r">Merma %</th></tr></thead>
@@ -42,7 +41,7 @@ export default async function Produccion({ searchParams }: { searchParams: Promi
             </tbody>
           </table></div>
         )}
-      </div>
+      </Seccion>
     </section>
   );
 }

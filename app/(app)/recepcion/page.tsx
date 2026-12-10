@@ -1,4 +1,4 @@
-import { Cabecera, Pill, Nota } from '@/components/ui';
+import { Cabecera, Pill, Nota, Seccion } from '@/components/ui';
 import { fmt, fmtFecha, fmtS } from '@/lib/calculos';
 import { viajes as todosLosViajes } from '@/lib/cadena-datos';
 import { recepciones } from '@/lib/datos';
@@ -30,8 +30,7 @@ export default async function Recepcion() {
 
       <Asistente puedeCerrar={puedeEscribir(u.rol, 'recepcion')} viajes={viajes} />
 
-      <div className="panel">
-        <div className="panel-h"><h2>Recepciones cerradas</h2><p>Las últimas 20</p></div>
+      <Seccion titulo="Recepciones cerradas" resumen={<>{hechas.length} registradas · las últimas 20</>}>
         {hechas.length === 0 ? <p className="small muted">Todavía no hay recepciones registradas.</p> : (
           <div className="tbl"><table>
             <thead><tr><th>N.º</th><th>Fecha</th><th>Mula · OC</th><th>Tanque</th><th>Llegada</th><th className="r">Neto kg</th><th className="r">Galones</th><th className="r">API</th><th className="r">Diferencia</th><th>Docs · sellos · spec</th><th>Resultado</th></tr></thead>
@@ -51,7 +50,7 @@ export default async function Recepcion() {
             </tbody>
           </table></div>
         )}
-      </div>
+      </Seccion>
     </section>
   );
 }

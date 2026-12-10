@@ -1,4 +1,4 @@
-import { Cabecera, Pill, PorConectar, Plegable } from '@/components/ui';
+import { Cabecera, Pill, PorConectar, Plegable, Seccion } from '@/components/ui';
 import { fmt, fmtFecha } from '@/lib/calculos';
 import { analisisLab } from '@/lib/datos';
 import { CRITERIOS_LAB } from '@/lib/laboratorio';
@@ -33,8 +33,7 @@ export default async function Laboratorio() {
       {(puedeEscribir(u.rol, 'laboratorio') || puedeEscribir(u.rol, 'reproceso')) && (
         <CapturaCrudo d={captura} puedeAnalizar={puedeEscribir(u.rol, 'laboratorio')} puedeCerrar={puedeEscribir(u.rol, 'reproceso')} />
       )}
-      <div className="panel">
-        <div className="panel-h"><h2>Crudo: flash point, agua y densidad</h2><p>Muestra compuesta (fondo, medio y cima) por carrotanque o por tanque · el lote tarda 1 a 2 días</p></div>
+      <Seccion titulo="Crudo: flash point, agua y densidad" resumen={<>{muestras.length} muestras · compuesta por carrotanque o tanque · el lote tarda 1 a 2 días</>}>
         <Plegable className="small muted">Se acepta con flash point de {c.flashMinC} a {c.flashMaxC} °C (inclusive) → tanque 101; fuera de ese rango → tanque 102 y se abre un reproceso. Agua y densidad se registran; sus límites están <PorConectar>por confirmar</PorConectar> con Kamca, igual que la unidad del flash point (°C).</Plegable>
         {muestras.length === 0 ? <p className="small muted">Todavía no hay muestras de crudo.</p> : (
           <div className="tbl"><table>
@@ -55,9 +54,8 @@ export default async function Laboratorio() {
             </tbody>
           </table></div>
         )}
-      </div>
-      <div className="panel">
-        <div className="panel-h"><h2>Reprocesos</h2><p>Se abren solos cuando una muestra no cumple</p></div>
+      </Seccion>
+      <Seccion titulo="Reprocesos" resumen={<>{reps.length} registrados · se abren solos cuando una muestra no cumple</>}>
         {reps.length === 0 ? <p className="small muted">No hay reprocesos.</p> : (
           <div className="tbl"><table>
             <thead><tr><th>N.º</th><th>Abierto</th><th>Muestra</th><th>Tanque</th><th>Motivo</th><th>Estado</th></tr></thead>
@@ -74,10 +72,9 @@ export default async function Laboratorio() {
             </tbody>
           </table></div>
         )}
-      </div>
+      </Seccion>
       <Analisis puedeGuardar={puedeEscribir(u.rol, 'laboratorio')} />
-      <div className="panel">
-        <div className="panel-h"><h2>Análisis guardados</h2><p>Los últimos 10</p></div>
+      <Seccion titulo="Análisis guardados" resumen={<>{hechos.length} de despacho · los últimos 10</>}>
         {hechos.length === 0 ? <p className="small muted">Todavía no hay análisis guardados.</p> : (
           <div className="tbl"><table>
             <thead><tr><th>N.º</th><th>Fecha</th><th>Producto</th><th>Color</th><th className="r">API</th><th className="r">Temp. °F</th><th>Resultado</th></tr></thead>
@@ -92,7 +89,7 @@ export default async function Laboratorio() {
             </tbody>
           </table></div>
         )}
-      </div>
+      </Seccion>
     </section>
   );
 }

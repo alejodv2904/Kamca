@@ -1,4 +1,4 @@
-import { Aps, Cabecera, Nota, Plegable } from '@/components/ui';
+import { Aps, Cabecera, Nota, Plegable, Seccion } from '@/components/ui';
 import { dibujarFlujo } from '@/lib/flujograma';
 import { exigirModulo } from '@/lib/usuarios';
 
@@ -25,20 +25,6 @@ export default async function Flujograma() {
       <Cabecera eyebrow="Proceso" titulo="Flujograma y tiempos" aps={['AP1–AP17']}>
         Del ofrecimiento del pozo a la factura. Cada actividad muestra el tiempo de hoy, el tiempo con la plataforma, el responsable y su punto de automatización.
       </Cabecera>
-      <div className="fc-legend">
-        <span><svg width="34" height="18"><rect x="1" y="2" width="32" height="14" rx="7" className="fc-term" /></svg>Inicio / fin</span>
-        <span><svg width="34" height="18"><rect x="1" y="2" width="32" height="14" className="fc-box" /></svg>Actividad</span>
-        <span><svg width="26" height="20"><polygon points="13,1 25,10 13,19 1,10" className="fc-dec" /></svg>Decisión</span>
-        <span><svg width="34" height="18"><rect x="1" y="2" width="32" height="14" className="fc-side" /></svg>Salida de excepción</span>
-        <span><Aps list={['AP']} />&nbsp; punto de automatización</span>
-        <span>Hoy → <b style={{ color: 'var(--petrol)' }}>con plataforma</b></span>
-        <span><svg width="44" height="16"><g className="fc-med"><rect x="1" y="2" width="42" height="12" rx="2" /><text x="22" y="11" textAnchor="middle">medido</text></g></svg>tiempo medido el 30/09</span>
-      </div>
-      {/* El trazado lo genera lib/flujograma.ts con texto fijo del proceso (sin datos de usuarios). */}
-      <div className="fc-wrap">
-        <svg role="img" aria-label="Flujograma del proceso de KAMCA" viewBox={`0 0 ${W} ${H}`} dangerouslySetInnerHTML={{ __html: html }} />
-      </div>
-
       <div className="panel">
         <div className="panel-h"><h2>Tiempo de gestión por proceso</h2>
           <div className="legend">
@@ -55,20 +41,34 @@ export default async function Flujograma() {
         </div>
       </div>
 
+      <Seccion titulo="Flujograma del proceso" resumen="5 etapas, del pozo a la factura · cada actividad con tiempo hoy → con plataforma, responsable y AP">
+      <div className="fc-legend">
+        <span><svg width="34" height="18"><rect x="1" y="2" width="32" height="14" rx="7" className="fc-term" /></svg>Inicio / fin</span>
+        <span><svg width="34" height="18"><rect x="1" y="2" width="32" height="14" className="fc-box" /></svg>Actividad</span>
+        <span><svg width="26" height="20"><polygon points="13,1 25,10 13,19 1,10" className="fc-dec" /></svg>Decisión</span>
+        <span><svg width="34" height="18"><rect x="1" y="2" width="32" height="14" className="fc-side" /></svg>Salida de excepción</span>
+        <span><Aps list={['AP']} />&nbsp; punto de automatización</span>
+        <span>Hoy → <b style={{ color: 'var(--petrol)' }}>con plataforma</b></span>
+        <span><svg width="44" height="16"><g className="fc-med"><rect x="1" y="2" width="42" height="12" rx="2" /><text x="22" y="11" textAnchor="middle">medido</text></g></svg>tiempo medido el 30/09</span>
+      </div>
+      {/* El trazado lo genera lib/flujograma.ts con texto fijo del proceso (sin datos de usuarios). */}
+      <div className="fc-wrap">
+        <svg role="img" aria-label="Flujograma del proceso de KAMCA" viewBox={`0 0 ${W} ${H}`} dangerouslySetInnerHTML={{ __html: html }} />
+      </div>
+      </Seccion>
+
       <div className="grid g2">
-        <div className="panel">
-          <div className="panel-h"><h2>Resumen por proceso</h2></div>
+        <Seccion titulo="Resumen por proceso" resumen={<>7 procesos · hoy, con plataforma y reducción</>}>
           <div className="tbl"><table>
             <thead><tr><th>Proceso</th><th className="r">Hoy</th><th className="r">Con plataforma</th><th className="r">Reducción</th></tr></thead>
             <tbody>{SUM.map((r) => <tr key={r[0]}><td>{r[0]}</td><td className="r">{r[2]}</td><td className="r">{r[4]}</td><td className="r"><b>{r[5]}</b></td></tr>)}</tbody>
           </table></div>
-        </div>
-        <div className="panel" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <div className="panel-h" style={{ margin: 0 }}><h2>Qué está medido</h2></div>
+        </Seccion>
+        <Seccion titulo="Qué está medido" resumen={<>medido el 30/09 vs estimado</>}>
           <Nota><b>Medidos</b> en la plantilla del 30/09: espera de ingreso <b>17 min</b> (10:43 → 11:00), cargue <b>45 min</b> (11:00 → 11:45), contramuestra sellada a las <b>11:40</b> durante el cargue y despacho completo de <b>137 min</b> (10:43 → ≈13:00; la hora de salida de la guía está por confirmar).</Nota>
           <Nota tono="warn"><b>Estimados</b> a validar en campo: todos los demás tiempos de hoy y todos los tiempos con plataforma. La Fase 0 mide dos semanas de línea base antes de invertir.</Nota>
           <Plegable className="small muted">Despacho de nafta (llegada → salida, 5.3–5.9): 137 min hoy → 60 min (−56 %). Con pedido y orden de cargue: 3,8 h → 1,3 h, sin contar la factura. Producción: 9 h → 2,2 h (30 + 3×15 + 45 + 10 min).</Plegable>
-        </div>
+        </Seccion>
       </div>
     </section>
   );

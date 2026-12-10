@@ -1,4 +1,4 @@
-import { Aps, Cabecera, Pill, PorConectar, Real, Nota } from '@/components/ui';
+import { Aps, Cabecera, Pill, PorConectar, Real, Nota, Seccion } from '@/components/ui';
 import { fmt, fmtFecha } from '@/lib/calculos';
 import { inicioTurnoUtc } from '@/lib/balance';
 import { entradasPorTanque } from '@/lib/cadena-datos';
@@ -34,10 +34,9 @@ export default async function Inventario() {
       </Cabecera>
       <Nota tono="warn">Tanques, tablas de aforo y fórmula vienen del «Reporte inventarios tanques 09-DIC-2026» de Kamca. El nivel del dibujo es el porcentaje de la altura de la tabla de aforo, no de la capacidad nominal (solo se conoce la de los tanques 101 y 102).</Nota>
       {confirmar.length > 0 && (
-        <div className="note warn">
-          <b>Por confirmar</b> (KAM-19):
-          <ul>{confirmar.map((t) => <li key={t.id}><b>Tanque {t.id}</b> — {t.nota}</li>)}</ul>
-        </div>
+        <Seccion titulo="Tanques por confirmar" resumen={<>{confirmar.length} tanques · {confirmar.map((t) => t.id).join(', ')} (KAM-19)</>} className="sec-warn">
+          <ul className="small" style={{ margin: 0, paddingLeft: 18 }}>{confirmar.map((t) => <li key={t.id}><b>Tanque {t.id}</b> — {t.nota}</li>)}</ul>
+        </Seccion>
       )}
       <div className="panel">
         <div className="tk-grid">
@@ -68,8 +67,7 @@ export default async function Inventario() {
         </div>
       </div>
       {puedeEscribir(u.rol, 'medicion') && <MedicionTurno tanques={medibles} hoy={hoy} turnoSugerido={hora < 12 ? '06:00' : '18:00'} />}
-      <div className="panel">
-        <div className="panel-h"><h2>Última medición por tanque</h2><Aps list={['AP13']} /></div>
+      <Seccion titulo="Última medición por tanque" resumen={<>{lista.length} tanques</>} aps={['AP13']}>
         <div className="tbl"><table>
           <thead><tr><th>Tanque</th><th>Producto</th><th>Fecha</th><th className="r">Altura mm</th><th className="r">Agua mm</th><th className="r">API</th><th className="r">Temp. °F</th><th className="r">VCF</th><th className="r">Bl brutos</th><th className="r">Bl netos 60 °F</th><th className="r">Toneladas</th><th className="r">Entradas 7 días</th><th className="r">Días de inventario</th></tr></thead>
           <tbody>
@@ -92,7 +90,7 @@ export default async function Inventario() {
             })}
           </tbody>
         </table></div>
-      </div>
+      </Seccion>
     </section>
   );
 }

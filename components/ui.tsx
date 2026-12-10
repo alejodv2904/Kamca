@@ -64,3 +64,42 @@ export function Alerta(
     </div>
   );
 }
+
+/**
+ * Panel plegable: el título y un resumen de una línea quedan a la vista; el detalle se abre con un clic.
+ * Es un <details> nativo (sin JavaScript), así que sirve en servidor y en navegador.
+ */
+export function Seccion(
+  { titulo, resumen, aps, abierta = false, className = '', id, children }:
+  { titulo: ReactNode; resumen?: ReactNode; aps?: string[]; abierta?: boolean; className?: string; id?: string; children: ReactNode }
+) {
+  return (
+    <details className={`panel sec ${className}`} open={abierta} id={id}>
+      <summary className="sec-h">
+        <span className="sec-ch" aria-hidden="true" />
+        <h2>{titulo}</h2>
+        {resumen != null && <span className="sec-r">{resumen}</span>}
+        {aps && <Aps list={aps} />}
+      </summary>
+      <div className="sec-b">{children}</div>
+    </details>
+  );
+}
+
+/** Lista recortada: muestra los primeros `n` elementos y el resto tras «Ver N más».
+ *  `envolver` pone cada tramo dentro de su contenedor (p. ej. un <ol>), para no romper el HTML. */
+export function Recorte(
+  { items, n = 3, texto = 'más', envolver = (x) => <>{x}</> }:
+  { items: ReactNode[]; n?: number; texto?: string; envolver?: (x: ReactNode[]) => ReactNode }
+) {
+  if (items.length <= n) return envolver(items);
+  return (
+    <>
+      {envolver(items.slice(0, n))}
+      <details className="recorte">
+        <summary><span className="rc-mas">Ver {items.length - n} {texto}</span><span className="rc-menos">Ver menos</span></summary>
+        {envolver(items.slice(n))}
+      </details>
+    </>
+  );
+}
