@@ -32,6 +32,8 @@ Comprobar el cálculo contra las cifras del prototipo: `npm run verificar`.
 | laboratorio | recepción, laboratorio, inventario, producción, despacho | guardar análisis |
 | produccion | laboratorio, inventario, producción, barcaza | guardar balances, API de tanques |
 | despacho | despacho, barcaza, documentos | generar documentos de despacho |
+| operador | laboratorio, inventario, producción, barcaza (solo mira laboratorio y producción) | medición de turno de tanques (6:00 y 18:00) |
+| porteria | recepción, despacho (solo mira) | registro de ingreso y salida de vehículos (`porteria`; la pantalla llega con KAM-11/13) |
 
 Todos ven Tablero y Flujograma. El permiso se exige en el servidor, en cada
 página (`exigirModulo`) y en cada acción (`exigirEscritura`); ocultar el menú es

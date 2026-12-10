@@ -2,12 +2,14 @@
 
 export const ROLES = [
   'admin', 'gerencia', 'comercial', 'logistica', 'recepcion', 'laboratorio', 'produccion', 'despacho',
+  'operador', 'porteria',
 ] as const;
 export type Rol = (typeof ROLES)[number];
 
 export const ETIQUETA_ROL: Record<Rol, string> = {
   admin: 'Administrador', gerencia: 'Gerencia', comercial: 'Comercial', logistica: 'Logística',
   recepcion: 'Recepción', laboratorio: 'Laboratorio', produccion: 'Producción', despacho: 'Despacho',
+  operador: 'Operador', porteria: 'Portería',
 };
 
 /** Módulos de la plataforma, en el orden del menú: [ruta, nombre, puntos de automatización]. */
@@ -34,19 +36,21 @@ const VER: Record<IdModulo, Rol[]> = {
   indicadores: ['comercial'],
   compras: ['comercial'],
   transporte: ['comercial', 'logistica'],
-  recepcion: ['recepcion', 'laboratorio', 'logistica'],
-  laboratorio: ['laboratorio', 'recepcion', 'produccion'],
-  inventario: ['recepcion', 'produccion', 'laboratorio'],
-  produccion: ['produccion', 'laboratorio'],
-  despacho: ['despacho', 'comercial', 'laboratorio'],
-  barcaza: ['produccion', 'despacho'],
+  recepcion: ['recepcion', 'laboratorio', 'logistica', 'porteria'],
+  laboratorio: ['laboratorio', 'recepcion', 'produccion', 'operador'],
+  inventario: ['recepcion', 'produccion', 'laboratorio', 'operador'],
+  produccion: ['produccion', 'laboratorio', 'operador'],
+  despacho: ['despacho', 'comercial', 'laboratorio', 'porteria'],
+  barcaza: ['produccion', 'despacho', 'operador'],
   documentos: ['despacho', 'comercial'],
 };
 
 /** Quién puede ESCRIBIR (acciones de servidor). Quien no figura aquí solo mira. */
 export type Accion =
   | 'parametros' | 'oc_enviar' | 'oc_aprobar' | 'oc_programar'
-  | 'recepcion' | 'laboratorio' | 'balance' | 'despacho' | 'barcaza' | 'demo_reiniciar';
+  | 'recepcion' | 'laboratorio' | 'balance' | 'despacho' | 'barcaza' | 'demo_reiniciar'
+  | 'medicion'   // nivel de tanques en la medición de turno (6:00 y 18:00)
+  | 'porteria';  // registro de ingreso y salida de vehículos en portería
 
 const ESCRIBIR: Record<Accion, Rol[]> = {
   parametros: ['comercial'],
@@ -59,6 +63,8 @@ const ESCRIBIR: Record<Accion, Rol[]> = {
   despacho: ['despacho'],
   barcaza: ['produccion'],
   demo_reiniciar: [], // solo gerencia / admin, y solo con la demo activa
+  medicion: ['operador', 'produccion'],
+  porteria: ['porteria'],
 };
 
 const TODO: Rol[] = ['admin', 'gerencia'];
