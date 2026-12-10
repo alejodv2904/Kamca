@@ -7,8 +7,7 @@ import { createClient } from '@libsql/client';
 import { randomBytes, randomUUID, scrypt } from 'node:crypto';
 import { promisify } from 'node:util';
 import readline from 'node:readline';
-
-const ROLES = ['admin', 'gerencia', 'comercial', 'logistica', 'recepcion', 'laboratorio', 'produccion', 'despacho'];
+import { ROLES } from '../lib/roles.ts'; // una sola lista de roles para app y script
 const rol = process.argv[2] || 'admin';
 if (!ROLES.includes(rol)) { console.error('Rol inválido. Opciones:', ROLES.join(', ')); process.exit(1); }
 

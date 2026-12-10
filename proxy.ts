@@ -15,5 +15,5 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: ['/', '/tablero', '/indicadores', '/compras', '/transporte', '/recepcion', '/laboratorio',
-    '/inventario', '/produccion', '/despacho', '/barcaza', '/documentos', '/flujograma'],
+    '/inventario', '/produccion', '/despacho', '/despacho/:path*', '/barcaza', '/documentos', '/flujograma'],
 };

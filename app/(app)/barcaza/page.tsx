@@ -11,8 +11,8 @@ export default async function PaginaBarcaza() {
   const tanques = await tanquesBarcaza();
   return (
     <section className="mod">
-      <Cabecera eyebrow="Módulo 10 · IFO 380" titulo="Barcaza Opita" aps={['AP13']}>
-        <p className="lede">Seis tanques, 1.400 t de capacidad. Densidad y factor por tanque calculados desde el API, sin fórmulas copiadas. Hoy medir y calcular toma 3 h por entrega.</p>
+      <Cabecera eyebrow="IFO 380" titulo="Barcaza Opita" aps={['AP13']}>
+        Seis tanques, 1.400 t de capacidad. Densidad y factor por tanque calculados desde el API, sin fórmulas copiadas. Hoy medir y calcular toma 3 h por entrega.
       </Cabecera>
       <Barcaza iniciales={tanques} puedeEditar={puedeEscribir(u.rol, 'barcaza')} />
     </section>

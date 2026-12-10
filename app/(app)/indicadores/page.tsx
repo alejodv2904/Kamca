@@ -1,4 +1,4 @@
-import { Aps, Cabecera, Pill, PorConectar } from '@/components/ui';
+import { Aps, Cabecera, Pill, PorConectar, Seccion } from '@/components/ui';
 import { fmt, fmtS } from '@/lib/calculos';
 import { parametrosCompra } from '@/lib/datos';
 import { puedeEscribir } from '@/lib/roles';
@@ -50,8 +50,8 @@ export default async function Indicadores() {
   const p = await parametrosCompra();
   return (
     <section className="mod">
-      <Cabecera eyebrow="Módulo 02 · Compra" titulo="Indicadores de compra" aps={['AP2']}>
-        <p className="lede">Brent, WTI y TRM con su fecha, y la calculadora que dice cuánto pagar por una mula de crudo antes de comprometer la compra.</p>
+      <Cabecera eyebrow="Compra" titulo="Indicadores de compra" aps={['AP2']}>
+        Brent, WTI y TRM con su fecha, y la calculadora que dice cuánto pagar por una mula de crudo antes de comprometer la compra.
       </Cabecera>
 
       <div className="grid g3">
@@ -74,8 +74,7 @@ export default async function Indicadores() {
 
       <Calculadora inicial={p} puedeGuardar={puedeEscribir(u.rol, 'parametros')} />
 
-      <div className="panel">
-        <div className="panel-h"><h2>Indicadores por conectar</h2><p>Fuente propuesta para cada dato</p></div>
+      <Seccion titulo="Indicadores por conectar" resumen={<>7 indicadores · fuente propuesta para cada uno</>}>
         <div className="tbl"><table>
           <thead><tr><th>Indicador</th><th className="r">Valor hoy</th><th>Fuente propuesta</th><th>Estado</th></tr></thead>
           <tbody>
@@ -88,7 +87,7 @@ export default async function Indicadores() {
             <tr><td>Flete por ruta</td><td className="r"><PorConectar /></td><td>Tarifas de las transportadoras (por definir con la empresa)</td><td><Pill tono="neutral">Sin dato</Pill></td></tr>
           </tbody>
         </table></div>
-      </div>
+      </Seccion>
     </section>
   );
 }

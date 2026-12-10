@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { auditar, consultarUna, ejecutar } from '@/lib/db';
 import type { Accion } from '@/lib/roles';
-import { exigirEscritura } from '@/lib/usuarios';
+import { permisoEscritura } from '@/lib/usuarios';
 
 // Cada salto de estado de una orden de compra exige su propio permiso:
 // quien la envía a aprobación no es quien la aprueba.
@@ -19,7 +19,9 @@ export async function avanzarOrden(id: string): Promise<{ ok: boolean; error?: s
   const salto = SALTOS[oc.estado];
   if (!salto) return { ok: false, error: 'La orden ya está en su último estado.' };
 
-  const u = await exigirEscritura(salto.accion);
+  const p = await permisoEscritura(salto.accion);
+  if ('error' in p) return { ok: false, error: p.error };
+  const u = p.usuario;
   // El estado se vuelve a exigir en el UPDATE: si otra persona la movió entre tanto, no se pisa.
   const r = await ejecutar(
     `UPDATE ordenes_compra SET estado = ?, actualizado_por = ?, actualizado = datetime('now') WHERE id = ? AND estado = ?`,

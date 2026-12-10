@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Alerta, Aps, Cabecera, Ejemplo, Pill, PorConectar, Real, type Severidad } from '@/components/ui';
+import { Alerta, Aps, Ir, Cabecera, Plegable, Recorte, Seccion, Ejemplo, Pill, PorConectar, Real, type Severidad } from '@/components/ui';
 import { BotonSupuestos } from '@/components/Shell';
 import { CLASE_DECISION, calc, conciliar, fmt, fmtS } from '@/lib/calculos';
 import { parametrosCompra, tanquesBarcaza, ultimoDespacho } from '@/lib/datos';
@@ -49,23 +49,23 @@ export default async function Tablero({ searchParams }: { searchParams: Promise<
 
   return (
     <section className="mod">
-      <Cabecera eyebrow="Módulo 01 · Gerencia" titulo="Tablero de operaciones" aps={['AP17']}>
-        <div className="row">
-          <p className="lede">Miércoles 7 de octubre de 2026 · Planta Mamonal, Km 12 Cra. 56 No. 02-100. Las cifras reales vienen de los documentos del despacho del 30/09 y de la hoja de la barcaza; lo demás está marcado como ejemplo o por conectar.</p>
-          <BotonSupuestos>Supuestos a confirmar · 7</BotonSupuestos>
-        </div>
+      <Cabecera eyebrow="Gerencia" titulo="Tablero de operaciones" aps={['AP17']}
+        extra={<BotonSupuestos>Supuestos a confirmar · 7</BotonSupuestos>}>
+        Miércoles 7 de octubre de 2026 · Planta Mamonal, Km 12 Cra. 56 No. 02-100. Las cifras reales vienen de los documentos del despacho del 30/09 y de la hoja de la barcaza; lo demás está marcado como ejemplo o por conectar.
       </Cabecera>
 
       {sinPermiso && <div className="note alert" role="alert">Su rol no tiene acceso al módulo «{sinPermiso}».</div>}
 
-      <div className="tiles">
+      <div className="tiles t6">
         <div className="tile">
+          <Ir href="/barcaza" titulo="Ver la barcaza Opita tanque por tanque" />
           <div className="k">Ocupación barcaza Opita <Aps list={['AP13']} /></div>
           <div className="v">{fmt(ocup, 0)} <small>%</small></div>
           <div className="meter" role="img" aria-label={`${fmt(ocup, 0)} % de ocupación`}><i style={{ width: `${ocup.toFixed(2)}%` }} /></div>
           <div className="s">{fmt(total, 1)} t de {fmt(cap, 0)} t · total real <Link href="/barcaza">Ver barcaza</Link></div>
         </div>
         <div className="tile">
+          <Ir href={desp ? `/despacho?id=${desp.id}` : '/despacho'} titulo="Ver la ficha completa del despacho" />
           <div className="k">Último despacho de nafta <Real /></div>
           {desp && conc ? (
             <>
@@ -76,22 +76,26 @@ export default async function Tablero({ searchParams }: { searchParams: Promise<
           ) : <div className="s">Sin despachos registrados.</div>}
         </div>
         <div className="tile">
+          <Ir href="/indicadores" titulo="Abrir la calculadora de margen" />
           <div className="k">Margen por mula <Ejemplo /></div>
           <div className="v">US$ {fmt(r.mulaUS, 0)}<small>/mula</small></div>
           <div className="s">{fmt(r.margen, 2)} US$/bl · COP {fmt(r.mulaCOP / 1e6, 1)} M</div>
           <div><Pill tono={CLASE_DECISION[r.dec]}>{r.dec}</Pill> <Link className="small" href="/indicadores">Calculadora</Link></div>
         </div>
         <div className="tile">
+          <Ir href="/indicadores" titulo="Ver precios y margen" />
           <div className="k">Brent · TRM hoy <Aps list={['AP2']} /></div>
           <div className="v">{fmt(p.brent, 2)} <small>US$/bl</small></div>
           <div className="s">TRM {fmt(p.trm, 2)} COP/US$ · 7 oct 2026</div>
         </div>
         <div className="tile">
+          <Ir href="/inventario" titulo="Ver el inventario de tanques" />
           <div className="k">Crudo en tanques <Aps list={['AP12']} /></div>
           <div className="v"><span className="pc">[por conectar]</span></div>
           <div className="s">Requiere tablas de aforo y medición por tanque.</div>
         </div>
         <div className="tile">
+          <Ir href="/transporte" titulo="Ver transporte y GPS" />
           <div className="k">Mulas en ruta <Aps list={['AP6']} /></div>
           <div className="v"><span className="pc">[por conectar]</span></div>
           <div className="s">Requiere la API del GPS del transportador.</div>
@@ -100,35 +104,30 @@ export default async function Tablero({ searchParams }: { searchParams: Promise<
 
       <div className="grid g-main">
         <div className="panel">
-          <div className="panel-h"><h2>Alertas abiertas</h2><p>De la revisión de documentos del 30/09 y la hoja de la barcaza</p></div>
-          <div className="alerts">
-            {ALERTAS.map((a) => (
-              <Alerta key={a.t} sev={a.s} titulo={a.t} detalle={a.d} aps={a.ap} enlace={{ href: '/' + a.go, texto: 'Ver →' }} />
-            ))}
-          </div>
+          <div className="panel-h"><h2>Alertas abiertas <span className="cnt">{ALERTAS.length}</span></h2><p>De la revisión de documentos del 30/09 y la hoja de la barcaza</p></div>
+          <Recorte n={3} texto="alertas más" envolver={(x) => <div className="alerts">{x}</div>} items={ALERTAS.map((a) => (
+            <Alerta key={a.t} sev={a.s} titulo={a.t} detalle={a.d} aps={a.ap} enlace={{ href: '/' + a.go, texto: 'Ver →' }} />
+          ))} />
         </div>
         <div className="panel">
           <div className="panel-h"><h2>Cuellos de botella hoy</h2><p>Tiempo de gestión actual</p></div>
-          <ol className="rank">
-            {CUELLOS.map((b, i) => (
-              <li key={b[0]}>
-                <span className="i">{i + 1}</span>
-                <div><div style={{ fontWeight: 600 }}>{b[0]}</div><div className="small muted">{b[1]} <Aps list={b[3]} /></div></div>
-                <span className="tm">{b[2]}</span>
-              </li>
-            ))}
-          </ol>
-          <p className="small muted" style={{ marginTop: 10 }}>Solo los 17 min de espera están medidos (30/09). Los demás tiempos son estimados a validar en campo.</p>
+          <Recorte n={3} envolver={(x) => <ol className="rank">{x}</ol>} items={CUELLOS.map((b, i) => (
+            <li key={b[0]}>
+              <span className="i">{i + 1}</span>
+              <div><div className="rk-t">{b[0]} <Aps list={b[3]} /></div><div className="small muted">{b[1]}</div></div>
+              <span className="tm">{b[2]}</span>
+            </li>
+          ))} />
+          <Plegable className="small muted" style={{ marginTop: 8 }}>Solo los 17 min de espera están medidos (30/09). Los demás tiempos son estimados a validar en campo.</Plegable>
         </div>
       </div>
 
-      <div className="panel">
-        <div className="panel-h"><h2>Indicadores de gestión</h2><p>Hoy (estimado) y meta con la plataforma</p></div>
+      <Seccion titulo="Indicadores de gestión" resumen={`${KPIS.length} indicadores · hoy (estimado) y meta con la plataforma`}>
         <div className="tbl"><table>
           <thead><tr><th>Indicador</th><th>Hoy</th><th>Meta</th></tr></thead>
           <tbody>{KPIS.map((k, i) => <tr key={i}><td>{k[0]}</td><td>{k[1]}</td><td><b>{k[2]}</b></td></tr>)}</tbody>
         </table></div>
-      </div>
+      </Seccion>
     </section>
   );
 }

@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState, useTransition } from 'react';
-import { Ejemplo, Real } from '@/components/ui';
+import { Ejemplo, Real, Seccion } from '@/components/ui';
 import { mostrarGlobo, ocultarGlobo } from '@/components/Tooltips';
 import {
   CLASE_DECISION, PARAMETROS_EJEMPLO, calc, fmt, fmtS, num, parametrosValidos, type ParametrosCompra,
@@ -149,11 +149,7 @@ function GraficaMargen({ p }: { p: ParametrosCompra }) {
   const sens = calc(p).sens;
 
   return (
-    <div className="panel">
-      <div className="panel-h">
-        <h2>Margen por barril según el Brent</h2>
-        <p>Pendiente {fmtS(sens, 2)} US$/bl por cada US$ de Brent · demás entradas fijas</p>
-      </div>
+    <Seccion titulo="Margen por barril según el Brent" resumen={<>Pendiente {fmtS(sens, 2)} US$/bl por cada US$ de Brent · demás entradas fijas</>}>
       <div className="chart-wrap">
         <svg viewBox={`0 0 ${W} ${H}`} height={280} style={{ width: '100%', display: 'block' }} role="img"
           aria-label="Margen por barril para Brent entre 70 y 130 US$/bl">
@@ -205,6 +201,6 @@ function GraficaMargen({ p }: { p: ParametrosCompra }) {
         <span><i style={{ background: 'var(--warn-soft)', border: '1px solid var(--warn)' }} />Revisar</span>
         <span><i style={{ background: 'var(--alert-soft)', border: '1px solid var(--alert)' }} />No comprar</span>
       </div>
-    </div>
+    </Seccion>
   );
 }
