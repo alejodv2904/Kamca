@@ -10,18 +10,18 @@ import { permisoEscritura } from '@/lib/usuarios';
 // Tablas que la demo modifica. Usuarios y auditoría no se tocan.
 const TABLAS = [
   'recepciones', 'analisis_lab', 'balances', 'parametros_compra', 'ofertas',
-  'ordenes_compra', 'mulas', 'despachos', 'barcaza_tanques',
+  'ordenes_compra', 'mulas', 'despachos', 'barcaza_tanques', 'mediciones_tanque',
 ];
 
-const SEMILLAS = ['002_semilla.sql', '005_despacho_semilla.sql'];
+const SEMILLAS = ['002_semilla.sql', '005_despacho_semilla.sql', '009_mediciones_semilla.sql'];
 
-/** Deja los datos como recién instalados (semillas 002 y 005) para empezar una presentación limpia. */
+/** Deja los datos como recién instalados (semillas 002, 005 y 009) para empezar una presentación limpia. */
 export async function reiniciarDemo(): Promise<{ ok: boolean; error?: string }> {
   if (!accesoDirectoActivo()) return { ok: false, error: 'Solo disponible en modo demostración.' };
   const p = await permisoEscritura('demo_reiniciar');
   if ('error' in p) return { ok: false, error: p.error };
 
-  // 002 crea las filas de ejemplo; 005 completa el despacho del 30/09 con todos sus campos.
+  // 002 crea las filas de ejemplo; 005 completa el despacho del 30/09; 009 trae las mediciones del Excel del 09-DIC.
   const semilla = SEMILLAS.map((f) => readFileSync(join(process.cwd(), 'db', 'migraciones', f), 'utf8')).join('\n');
   const tx = await db.transaction('write');
   try {

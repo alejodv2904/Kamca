@@ -17,3 +17,52 @@ ok('porteria ve recepción y despacho, no inventario ni laboratorio', puedeVer('
 ok('todos ven tablero y flujograma', ROLES.every((r) => puedeVer(r, 'tablero') && puedeVer(r, 'flujograma')));
 ok('solo gerencia/admin aprueban OC y reinician la demo', ROLES.filter((r) => puedeEscribir(r, 'oc_aprobar') || puedeEscribir(r, 'demo_reiniciar')).join() === 'admin,gerencia');
 ok('cada módulo lo ve algún rol', MODULOS.every((m) => ROLES.some((r) => puedeVer(r, m[0]))));
+
+// ---------- inventario de tanques (KAM-11): cifras del «Reporte inventarios tanques 09-DIC-2026» ----------
+import { createClient } from '@libsql/client';
+import { readdirSync, readFileSync } from 'node:fs';
+import { calcularMedicion, vcf, alturaMaxima, sondaAMm, redondear, barrilesPorTonelada } from '../lib/inventario.ts';
+
+const mem = createClient({ url: ':memory:' });
+for (const f of readdirSync('db/migraciones').filter((x) => x.endsWith('.sql')).sort()) {
+  await mem.executeMultiple(readFileSync(`db/migraciones/${f}`, 'utf8'));
+}
+const metodos = Object.fromEntries((await mem.execute('SELECT id, metodo_agua FROM tanques')).rows.map((r) => [r.id, r.metodo_agua]));
+const aforos = Object.fromEntries((await mem.execute('SELECT tanque, mm_inicial, paso_mm, bbl FROM aforo_tanque')).rows
+  .map((r) => [r.tanque, { mmInicial: r.mm_inicial, pasoMm: r.paso_mm, bbl: JSON.parse(r.bbl) }]));
+ok('aforo cargado para los 7 tanques con medición', ['101', '102', '103', '104', '105', '111', '112'].every((t) => aforos[t]?.bbl.length > 10000));
+ok('110 (sedimentos) existe pero inactivo y sin aforo', !aforos['110'] && (await mem.execute("SELECT activo FROM tanques WHERE id='110'")).rows[0].activo === 0);
+ok('aforo 101: 2080 mm → 979,57 bl y 0 mm → 20,06 bl', aforos['101'].bbl[2080] === 979.57 && aforos['101'].bbl[0] === 20.06 && alturaMaxima(aforos['101']) === 18266);
+
+// [tanque, altura, agua, API, °F, VCF, brutos, netos, toneladas] tal como los calcula el Excel de Kamca.
+const EXCEL = [
+  ['101', 2080, 0, 17, 140, 0.9678, 959.51, 928.61, 140.593018644213],
+  ['102', 1830, 0, 24, 90, 0.9873, 842.48, 831.78, 120.263803100175],
+  ['103', 300, 10, 53, 86, 0.9831, 21.13, 20.77, 2.53102817216002],
+  ['104', 3787, 80, 51, 92, 0.9803, 273.64, 268.25, 33.0471274229995],
+  ['105', 603, 10, 50.1, 86, 0.9846, 43.53, 42.86, 5.30631681001291],
+  ['111', 10118, 0, 20.1, 180, 0.9503, 743.75, 706.79, 104.820939550359],
+  ['112', 384, 0, 21, 150, 0.9625, 28.24, 27.18, 4.00715795487267],
+];
+for (const [t, h, w, api, f, v, br, ne, ton] of EXCEL) {
+  const r = calcularMedicion(aforos[t], { alturaMm: h, aguaMm: w, api, tempF: f, metodoAgua: metodos[t] });
+  ok(`TK ${t}: VCF ${v}, brutos ${br}, netos ${ne}, ${ton.toFixed(2)} t`,
+    r.ok && r.vcf === v && r.bblBrutos === br && r.bblNetos === ne && Math.abs(r.toneladas - ton) < 1e-9);
+}
+const r101 = calcularMedicion(aforos['101'], { alturaMm: 2080, aguaMm: 0, api: 17, tempF: 140, metodoAgua: 'volumen' });
+ok('TK 101: 959,51 bl brutos / 928,61 bl netos / 140,59 t (fmt es-CO)', r101.ok && fmt(r101.bblBrutos) === '959,51' && fmt(r101.bblNetos) === '928,61' && fmt(r101.toneladas) === '140,59');
+ok('mediciones sembradas (009) = lo que calcula lib/inventario.ts', await (async () => {
+  for (const m of (await mem.execute('SELECT * FROM mediciones_tanque')).rows) {
+    const r = calcularMedicion(aforos[m.tanque], { alturaMm: m.altura_mm, aguaMm: m.agua_mm, api: m.api, tempF: m.temp_f, metodoAgua: metodos[m.tanque] });
+    if (!(r.ok && r.vcf === m.vcf && r.bblBrutos === m.bbl_brutos && r.bblNetos === m.bbl_netos && Math.abs(r.toneladas - m.toneladas) < 1e-9)) return false;
+  }
+  return true;
+})());
+ok('VCF = 1 a 60 °F; baja al subir la temperatura', vcf(30, 60) === 1 && vcf(30, 100) < 1 && vcf(30, 40) > 1);
+ok('redondeo de Excel (mitad hacia afuera)', redondear(2.675, 2) === 2.68 && redondear(-0.125, 2) === -0.13 && redondear(0.00005, 4) === 0.0001);
+ok('bl/ton del 101 = 6,6050', fmt(barrilesPorTonelada(17), 4) === '6,6050');
+ok('sonda 46 ft 1 pulg = 14.046,2 mm (hoja resumen)', Math.abs(sondaAMm(46, 1) - 14046.1995513344) < 1e-6);
+const malo = (m) => !calcularMedicion(aforos['101'], { alturaMm: 2080, aguaMm: 0, api: 17, tempF: 140, metodoAgua: 'volumen', ...m }).ok;
+ok('rechaza mm con decimales, agua > altura, sobre la tabla, API y °F absurdos',
+  malo({ alturaMm: 2080.5 }) && malo({ aguaMm: 3000 }) && malo({ aguaMm: -1 }) && malo({ alturaMm: 18267, aguaMm: 0 }) && malo({ api: 0 }) && malo({ api: 90 }) && malo({ tempF: 500 }) && malo({ api: NaN }));
+mem.close();

@@ -41,7 +41,7 @@ export default function Asistente({ puedeCerrar }: { puedeCerrar: boolean }) {
   const [sellos, setSellos] = useState([...SELLOS_ORIGEN]);
   const [t, setT] = useState({ lleno: '52.070', tara: '18.920', api: '50,0', temp: '89', gal: '11.260', tol: '0,50', agua: '' });
   const [spec, setSpec] = useState(true);
-  const [tanque, setTanque] = useState('TK-C1 · crudo');
+  const [tanque, setTanque] = useState('101 · crudo en especificación');
   const [resultado, setResultado] = useState<{ ok: boolean; texto: string } | null>(null);
   const [pendiente, empezar] = useTransition();
 
@@ -194,8 +194,8 @@ export default function Asistente({ puedeCerrar }: { puedeCerrar: boolean }) {
           <div className="wstep">
             <div className="panel-h" style={{ margin: 0 }}><h2>3.8 Descarga a tanque</h2></div>
             <div className="fgrid">
-              <div className="fld"><label htmlFor="r-tk">Tanque destino <Ejemplo /></label>
-                <div className="inp"><select id="r-tk" value={tanque} onChange={(e) => setTanque(e.target.value)}><option>TK-C1 · crudo</option><option>TK-C2 · crudo</option></select></div></div>
+              <div className="fld"><label htmlFor="r-tk">Tanque destino</label>
+                <div className="inp"><select id="r-tk" value={tanque} onChange={(e) => setTanque(e.target.value)}><option>101 · crudo en especificación</option><option>102 · crudo en reproceso</option></select></div></div>
               <div className="fld"><label>Duración</label><div style={{ padding: '7px 0' }}>60 min (física, no cambia)</div></div>
             </div>
           </div>

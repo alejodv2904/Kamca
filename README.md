@@ -42,9 +42,10 @@ solo cortesía. La tabla está en `lib/roles.ts`.
 ## Dónde está cada cosa
 
 - `lib/calculos.ts` — fórmulas y formato es-CO (compra, conciliación, barcaza). Lo usan servidor y navegador.
+- `lib/inventario.ts` — inventario de tanques: aforo (mm→bbl), VCF (ASTM D1250), barriles brutos y netos a 60 °F y toneladas, con el redondeo del Excel de Kamca. Puro. `lib/inventario-datos.ts` lee tanques, aforo y mediciones; `app/(app)/inventario/acciones.ts` trae `previsualizarMedicion` y `guardarMedicion` (permiso `medicion`, validan y calculan en el servidor).
 - `lib/despacho.ts` — campos de la plantilla de cargue, validación y revisión (alertas que bloquean la emisión). Lo usan el formulario, el servidor, la ficha y el PDF.
 - `lib/pdf-despacho.ts` — remisión, guía y certificado de calidad en un solo PDF (`/despacho/<id>/pdf`, con `pdf-lib`). Sin emitir o con alertas sale marcado «BORRADOR».
-- `lib/db.ts`, `db/migraciones/` — acceso y esquema. `002_semilla.sql` trae las filas del prototipo; `ejemplo = 1` las marca como de muestra y el despacho del 30/09 a QUIMSAM es el único dato real.
+- `lib/db.ts`, `db/migraciones/` — acceso y esquema. `002_semilla.sql` trae las filas del prototipo; `007`–`009` traen los tanques reales, sus tablas de aforo (generadas del Excel con `scripts/aforo-desde-excel.py`) y las mediciones del 09-DIC; `ejemplo = 1` las marca como de muestra y el despacho del 30/09 a QUIMSAM es el único dato real.
 - `app/(app)/<módulo>/` — cada módulo: `page.tsx` (servidor), componentes de cliente y `acciones.ts` (escrituras validadas en el servidor: la conciliación, la merma y el «conforme» se recalculan allí, no se confía en el navegador).
 - `auditoria` — cada inicio de sesión y cada escritura queda registrada.
 
@@ -71,7 +72,7 @@ explica cómo pasarla a esta app.
 
 ## Lo que sigue siendo del prototipo
 
-Indicadores de mercado (Brent, WTI, TRM), mulas en ruta, tanques de planta y
-mapa son datos de ejemplo; GPS, báscula, SICOM, factura DIAN y tablas de aforo
+Indicadores de mercado (Brent, WTI, TRM), mulas en ruta y
+mapa son datos de ejemplo; GPS, báscula, SICOM y factura DIAN
 siguen «por conectar». El flujograma es el trazado SVG original
 (`lib/flujograma.ts`).
